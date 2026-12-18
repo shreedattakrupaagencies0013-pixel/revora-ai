@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revora AI</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f4f6;
+  margin: 0;
+  padding: 20px;
+}
+header {
+  background: #172554;
+  color: white;
+  padding: 25px;
+  text-align: center;
+  border-radius: 12px;
+}
+.card {
+  background: white;
+  padding: 20px;
+  margin-top: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #ddd;
+}
+input, textarea, select, button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  box-sizing: border-box;
+  border-radius: 7px;
+}
+button {
+  background: #172554;
+  color: white;
+  border: 0;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>REVORA AI</h1>
+<p>Smart Google Review Management</p>
+</header>
+
+<div class="card">
+<h2>Customer AI Review Generator</h2>
+  <label>Your Experience</label>
+<textarea id="experience" placeholder="Write your real experience..." rows="4"></textarea>
+
+<label>Star Rating</label>
+<select id="rating">
+<option value="5">⭐⭐⭐⭐⭐ 5 Star</option>
+<option value="4">⭐⭐⭐⭐ 4 Star</option>
+<option value="3">⭐⭐⭐ 3 Star</option>
+<option value="2">⭐⭐ 2 Star</option>
+<option value="1">⭐ 1 Star</option>
+</select>
+
+<label>Language</label>
+<select id="language">
+<option value="Marathi">Marathi</option>
+<option value="Hindi">Hindi</option>
+<option value="English">English</option>
+</select>
+
+<button onclick="generateReview()">Generate AI Review</button>
+
+<div id="reviewResult"></div>
+</div>
+  <script>
+async function generateReview() {
+  const experience = document.getElementById("experience").value;
+  const rating = document.getElementById("rating").value;
+  const language = document.getElementById("language").value;
+  const result = document.getElementById("reviewResult");
+
+  if (!experience.trim()) {
+    alert("Please enter your real experience.");
+    return;
+  }
+
+  result.innerHTML = "Generating AI Review...";
+
+  try {
+    const response = await fetch(
+      "https://revora-ai.shreedattakrupaagencies0013.workers.dev/api/generate",
+      {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          mode: "customer",
+          experience: experience,
+          rating: rating,
+          language: language
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "AI generation failed");
+    }
+
+    result.innerHTML = `
+      <h3>Your AI Review</h3>
+      <textarea id="generatedReview" rows="5">${data.generatedText}</textarea>
+      <button onclick="copyReview()">Copy Review</button>
+    `;
+  } catch (error) {
+    result.innerHTML = "Error: " + error.message;
+  }
+}
+
+function copyReview() {
+  const review = document.getElementById("generatedReview");
+  review.select();
+  document.execCommand("copy");
+  alert("Review copied!");
+}
+</script>
+</body>
+  </html>
