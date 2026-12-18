@@ -3,480 +3,415 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Revora AI - Smart Google Reviews</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revora AI Dashboard</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f3f5fa;
- color:#202638;
-}
-header{
- background:linear-gradient(135deg,#172554,#4f46e5);
- color:white;
- text-align:center;
- padding:25px 12px;
-}
-header h1{margin:0;font-size:30px}
-header p{margin:8px 0 0}
-.container{max-width:650px;margin:20px auto;padding:0 14px}
-.card{
- background:white;
- padding:20px;
- margin-bottom:18px;
- border-radius:14px;
- box-shadow:0 3px 14px #00000010;
-}
-h2{font-size:20px;margin-top:0;color:#263574}
-label{display:block;font-weight:bold;margin:13px 0 7px}
-input,textarea,select{
- width:100%;
- padding:12px;
- border:1px solid #ccd2df;
- border-radius:8px;
- font-size:16px;
- background:white;
-}
-button{
- width:100%;
- border:0;
- border-radius:9px;
- padding:13px;
- margin-top:13px;
- background:#4338ca;
- color:white;
- font-size:16px;
- font-weight:bold;
- cursor:pointer;
-}
-button:disabled{opacity:.6}
-.green{background:#16834a}
-.dark{background:#263574}
-.rating{
- display:flex;
- justify-content:center;
- gap:9px;
- margin:15px 0;
-}
-.rating button{
- width:48px;
- padding:10px 0;
- margin:0;
- background:#e5e7eb;
- color:#333;
- font-size:24px;
-}
-.rating button.selected{background:#f5b400;color:white}
-.keyword-list{
- display:flex;
- flex-wrap:wrap;
- gap:8px;
- margin-top:10px;
-}
-.keyword-list label{
- display:flex;
- align-items:center;
- gap:6px;
- border:1px solid #d5d9e3;
- padding:9px 11px;
- border-radius:20px;
- margin:0;
- font-weight:normal;
-}
-.keyword-list input{width:auto}
-#qr{text-align:center;margin-top:15px}
-#qr img{max-width:100%;height:auto}
-#result{
- white-space:pre-wrap;
- background:#f4f5fa;
- padding:14px;
- border-radius:9px;
- line-height:1.6;
- min-height:60px;
- overflow-wrap:anywhere;
-}
-.small{font-size:13px;color:#667085}
-.hidden{display:none}
-footer{text-align:center;padding:20px;color:#777;font-size:13px}
-.logo{
- width:100px;
- height:100px;
- object-fit:contain;
- border-radius:50%;
- background:white;
- margin-bottom:10px;
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#202638}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-box{background:white;padding:30px;border-radius:16px;width:100%;max-width:420px;box-shadow:0 8px 30px #0001}
+.logo{text-align:center;font-size:30px;font-weight:800;color:#4338ca;margin-bottom:8px}
+.subtitle{text-align:center;color:#777;margin-bottom:25px}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #d9deea;border-radius:8px;background:white}
+button.primary{background:#4338ca;color:white;border:0;padding:12px 16px;border-radius:8px;width:100%;font-weight:bold}
+button.secondary{background:#e9eafe;color:#3730a3;border:0;padding:10px 14px;border-radius:8px}
+.message{font-size:14px;margin:12px 0;color:#b91c1c;overflow-wrap:anywhere}
+.success{color:#15803d}
+.small{font-size:12px;color:#777}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#172554;color:white;padding:20px 14px;flex-shrink:0}
+.brand{font-size:25px;font-weight:800;padding:10px;margin-bottom:20px}
+.brand span{color:#a5b4fc}
+.nav button{display:block;width:100%;text-align:left;padding:13px;margin:4px 0;border:0;border-radius:8px;color:#dbeafe;background:transparent}
+.nav button.active,.nav button:hover{background:#3730a3;color:white}
+.main{flex:1;min-width:0}
+.topbar{background:white;padding:17px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 2px 8px #0001}
+.content{padding:24px}
+.page{display:none}
+.page.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px}
+.card{background:white;padding:19px;border-radius:12px;box-shadow:0 3px 12px #0000000a;margin-bottom:16px}
+.stat{font-size:27px;font-weight:800;color:#4338ca;margin-top:12px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;background:white;min-width:500px}
+th,td{padding:12px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+h2{margin-top:0}
+@media(max-width:760px){
+ .app{display:block}
+ .sidebar{width:100%;padding:12px}
+ .brand{margin:0 0 8px}
+ .nav{display:flex;overflow-x:auto;gap:5px}
+ .nav button{white-space:nowrap;width:auto}
+ .content{padding:14px}
 }
 </style>
 </head>
-
 <body>
 
-<header>
- <img id="headerLogo" class="logo hidden" alt="Business Logo">
- <h1>Revora AI</h1>
- <p>Smart Customer Review Generator</p>
-</header>
+<div id="loginScreen" class="login-wrap">
+ <div class="login-box">
+  <div class="logo">REVORA AI</div>
+  <div class="subtitle">Smart Reviews & Agency Dashboard</div>
 
-<div class="container">
-
-<section id="businessPage">
-
- <div class="card">
-  <h2>Business Setup</h2>
-
-  <label>Business Name</label>
-  <input id="businessName" value="Dattakrupa Kirana Store">
-
-  <label>Google Review Link</label>
-  <input id="reviewLink"
-   value="https://g.page/r/CSFGz6OIaaZvEAE/review">
-
-  <label>Business Keywords</label>
-  <textarea id="businessKeywords"
-   placeholder="Good service, Quality, Staff, Product quality"></textarea>
-
-  <label>Business Logo Image URL (Optional)</label>
-  <input id="logoURL" type="url"
-   placeholder="Paste logo image URL">
-
-  <button onclick="saveBusiness()">Save Business Details</button>
-  <p class="small" id="saveMessage"></p>
- </div>
-
- <div class="card">
-  <h2>Customer QR Generator</h2>
-  <p>Save business details first, then generate your customer QR.</p>
-
-  <button class="green" onclick="makeQR()">Generate Customer QR</button>
-  <div id="qr"></div>
-  <button class="dark" onclick="downloadQR()">Download QR Code</button>
- </div>
-
-</section>
-
-<section id="customerPage" class="hidden">
-
- <div class="card">
-  <div style="text-align:center">
-   <img id="customerLogo" class="logo hidden" alt="Business Logo">
+  <div id="loginForm">
+   <h2>Admin Login</h2>
+   <label>Email Address</label>
+   <input id="loginEmail" type="email" placeholder="Enter email">
+   <label>Password</label>
+   <input id="loginPassword" type="password" placeholder="Enter password">
+   <button class="primary" onclick="login()">Login</button>
+   <p id="loginMessage" class="message"></p>
+   <p class="small">First time setup? <a href="#" onclick="showSetup();return false">Create Super Admin</a></p>
   </div>
 
-  <h2 id="customerBusiness">Business Review</h2>
-  <p>Select your genuine rating and the keywords that match your experience.</p>
-
-  <label>Your Star Rating</label>
-  <div class="rating">
-   <button type="button" onclick="setRating(1)">★</button>
-   <button type="button" onclick="setRating(2)">★</button>
-   <button type="button" onclick="setRating(3)">★</button>
-   <button type="button" onclick="setRating(4)">★</button>
-   <button type="button" onclick="setRating(5)">★</button>
+  <div id="setupForm" class="hidden">
+   <h2>Super Admin Setup</h2>
+   <input id="setupSecret" type="password" placeholder="Bootstrap Secret">
+   <input id="setupName" placeholder="Admin Name">
+   <input id="setupEmail" type="email" placeholder="Admin Email">
+   <input id="setupPassword" type="password" placeholder="Password (minimum 12 characters)">
+   <button class="primary" onclick="setupAdmin()">Create Super Admin</button>
+   <p id="setupMessage" class="message"></p>
+   <button class="secondary" onclick="showLogin()">Back to Login</button>
   </div>
-  <p class="small" id="ratingText">Please select your rating.</p>
-
-  <label>Choose Keywords</label>
-  <div id="customerKeywords" class="keyword-list"></div>
-
-  <label>Select Review Language</label>
-  <select id="language">
-   <option value="Marathi">Marathi</option>
-   <option value="Hindi">Hindi</option>
-   <option value="English">English</option>
-  </select>
-
-  <button id="generateButton" onclick="generateReview()">
-   Generate AI Review
-  </button>
-  <p class="small" id="generateMessage"></p>
  </div>
-
- <div class="card">
-  <h2>Your AI Review Draft</h2>
-  <div id="result">Your review will appear here.</div>
-
-  <button class="green" onclick="copyReview()">Copy Review</button>
-  <button class="dark" onclick="postGoogleReview()">Continue to Google Review</button>
-
-  <p class="small">
-   Please check and edit the draft. Only post a review that honestly
-   reflects your actual experience.
-  </p>
- </div>
-
-</section>
-
 </div>
 
-<footer>
- Powered by Shree Dattakrupa Digital Marketing Agency
-</footer>
+<div id="dashboard" class="app hidden">
+ <aside class="sidebar">
+  <div class="brand">REVORA <span>AI</span></div>
+  <div class="nav">
+   <button class="active" onclick="openPage('overview',this,'Overview')">▦ Overview</button>
+   <button onclick="openPage('ai',this,'AI Uses')">✦ AI Uses</button>
+   <button onclick="openPage('business',this,'Business')">▣ Business</button>
+   <button onclick="openPage('plans',this,'Plans')">◇ Plans</button>
+   <button onclick="openPage('reviews',this,'Reviews')">☆ Reviews</button>
+   <button onclick="openPage('subscription',this,'Subscription')">▤ Subscription</button>
+   <button onclick="openPage('settings',this,'User Settings')">⚙ User Settings</button>
+   <button onclick="openPage('users',this,'Users')">♙ Users</button>
+   <button onclick="openPage('sqlite',this,'SQLite Sequence')">▤ SQLite Sequence</button>
+  </div>
+ </aside>
+
+ <main class="main">
+  <header class="topbar">
+   <div><strong id="pageTitle">Overview</strong><div class="small" id="roleText"></div></div>
+   <button class="secondary" onclick="logout()">Logout</button>
+  </header>
+
+  <div class="content">
+
+   <section id="overview" class="page active">
+    <h2>Dashboard Overview</h2>
+    <div class="grid">
+     <div class="card">Businesses<div class="stat" id="statBusinesses">0</div></div>
+     <div class="card">AI Uses<div class="stat" id="statAI">0</div></div>
+     <div class="card">Reviews Generated<div class="stat" id="statReviews">0</div></div>
+     <div class="card" id="agencyCard">Agencies<div class="stat" id="statAgencies">0</div></div>
+     <div class="card" id="revenueCard">Revenue<div class="stat" id="statRevenue">₹0</div></div>
+    </div>
+    <button class="secondary" onclick="loadDashboard()">Refresh Dashboard</button>
+   </section>
+
+   <section id="ai" class="page">
+    <h2>AI Uses</h2>
+    <div class="card"><button class="secondary" onclick="loadAI()">Refresh AI Usage</button><div id="aiResult"></div></div>
+   </section>
+
+   <section id="business" class="page">
+    <h2>Business Management</h2>
+    <div class="card">
+     <h3>Add Business</h3>
+     <input id="businessName" placeholder="Business Name">
+     <input id="businessLink" placeholder="Google Review Link">
+     <input id="businessCategory" placeholder="Category">
+     <input id="businessContact" placeholder="Contact Number">
+     <input id="businessAgency" placeholder="Agency ID (Super Admin only)">
+     <button class="primary" onclick="addBusiness()">Save Business</button>
+     <p id="businessMessage" class="message"></p>
+    </div>
+    <div class="card"><h3>Business List</h3><button class="secondary" onclick="loadBusinesses()">Refresh</button><div id="businessList" class="table-wrap"></div></div>
+   </section>
+
+   <section id="plans" class="page">
+    <h2>Plans Management</h2>
+    <div class="card" id="addPlanCard">
+     <h3>Create Plan (Super Admin)</h3>
+     <input id="planName" placeholder="Plan Name">
+     <input id="planPrice" type="number" min="0" placeholder="Price (INR)">
+     <input id="planDays" type="number" min="1" placeholder="Duration in days">
+     <input id="planLimit" type="number" min="0" placeholder="AI usage limit">
+     <button class="primary" onclick="addPlan()">Create Plan</button>
+     <p id="planMessage" class="message"></p>
+    </div>
+    <div class="card"><button class="secondary" onclick="loadPlans()">Refresh Plans</button><div id="plansList" class="table-wrap"></div></div>
+   </section>
+
+   <section id="reviews" class="page">
+    <h2>Reviews</h2>
+    <div class="card"><button class="secondary" onclick="loadReviews()">Refresh Reviews</button><div id="reviewsList" class="table-wrap"></div></div>
+   </section>
+
+   <section id="subscription" class="page">
+    <h2>Subscription</h2>
+    <div class="card"><button class="secondary" onclick="loadSubscriptions()">Refresh Subscriptions</button><div id="subscriptionList" class="table-wrap"></div></div>
+   </section>
+
+   <section id="settings" class="page">
+    <h2>User Settings</h2>
+    <div class="card">
+     <p>Logged in account</p>
+     <div id="accountInfo"></div>
+     <p class="small">Account preferences and profile editing will be connected in a future backend update.</p>
+    </div>
+   </section>
+
+   <section id="users" class="page">
+    <h2>Users</h2>
+    <div class="card"><button class="secondary" onclick="loadUsers()">Refresh Users</button><div id="usersList" class="table-wrap"></div></div>
+   </section>
+
+   <section id="sqlite" class="page">
+    <h2>SQLite Sequence</h2>
+    <div class="card">
+     <p>Database table and record sequence information.</p>
+     <p class="small">This feature requires a dedicated database inspection API. It is not exposed by the current Worker backend.</p>
+    </div>
+   </section>
+
+  </div>
+ </main>
+</div>
 
 <script>
-const API_URL =
- "https://revora-ai.shreedattakrupaagencies0013.workers.dev/api/generate";
+const API = "https://revora-ai.shreedattakrupaagencies0013.workers.dev/api";
+let token = localStorage.getItem("revoraToken") || "";
+let currentUser = JSON.parse(localStorage.getItem("revoraUser") || "null");
 
-let business = {
- name:"",
- reviewLink:"",
- keywords:"",
- logoURL:""
-};
+async function api(path, options={}) {
+ const headers = {"Content-Type":"application/json", ...(options.headers||{})};
+ if(token) headers.Authorization = "Bearer " + token;
+ const response = await fetch(API + path, {...options, headers});
+ let data = {};
+ try { data = await response.json(); } catch(e) {}
+ if(!response.ok) throw new Error(data.error || "Request failed");
+ return data;
+}
 
-let selectedRating = 0;
-let generatedReview = "";
-let qrImageUrl = "";
+function showSetup(){
+ document.getElementById("loginForm").classList.add("hidden");
+ document.getElementById("setupForm").classList.remove("hidden");
+}
+function showLogin(){
+ document.getElementById("setupForm").classList.add("hidden");
+ document.getElementById("loginForm").classList.remove("hidden");
+}
 
-function saveBusiness(){
- const name=document.getElementById("businessName").value.trim();
- const reviewLink=document.getElementById("reviewLink").value.trim();
- const keywords=document.getElementById("businessKeywords").value.trim();
- const logoURL=document.getElementById("logoURL").value.trim();
-
- if(!name || !reviewLink || !keywords){
-  alert("Please enter business name, review link and keywords.");
-  return;
- }
-
+async function setupAdmin(){
+ const message = document.getElementById("setupMessage");
+ message.textContent = "Creating account...";
  try{
-  new URL(reviewLink);
-  if(logoURL) new URL(logoURL);
- }catch(e){
-  alert("Please enter valid URLs.");
-  return;
- }
-
- business={name,reviewLink,keywords,logoURL};
- localStorage.setItem("revoraBusiness",JSON.stringify(business));
-
- document.getElementById("saveMessage").innerText=
-  "Business details saved successfully.";
-
- alert("Business details saved!");
-}
-
-function loadBusiness(){
- const saved=localStorage.getItem("revoraBusiness");
-
- if(saved){
-  try{
-   business=JSON.parse(saved);
-   document.getElementById("businessName").value=business.name||"";
-   document.getElementById("reviewLink").value=business.reviewLink||"";
-   document.getElementById("businessKeywords").value=business.keywords||"";
-   document.getElementById("logoURL").value=business.logoURL||"";
-  }catch(e){}
- }
-}
-
-function makeQR(){
- const saved=localStorage.getItem("revoraBusiness");
-
- if(!saved){
-  alert("Please save business details first.");
-  return;
- }
-
- business=JSON.parse(saved);
-
- const customerURL=new URL(window.location.href);
- customerURL.search="";
- customerURL.searchParams.set("customer","1");
- customerURL.searchParams.set("business",business.name);
- customerURL.searchParams.set("review",business.reviewLink);
- customerURL.searchParams.set("keywords",business.keywords);
- customerURL.searchParams.set("logo",business.logoURL||"");
-
- qrImageUrl=
-  "https://api.qrserver.com/v1/create-qr-code/?size=350x350&data="+
-  encodeURIComponent(customerURL.toString());
-
- const box=document.getElementById("qr");
- box.innerHTML="";
-
- const img=document.createElement("img");
- img.src=qrImageUrl;
- img.alt="Revora AI Customer QR";
-
- img.onload=()=>box.appendChild(img);
- img.onerror=()=>box.innerText="QR generation failed. Check internet.";
-}
-
-async function downloadQR(){
- if(!qrImageUrl){
-  alert("Please generate QR first.");
-  return;
- }
-
- try{
-  const response=await fetch(qrImageUrl);
-  if(!response.ok) throw new Error("Download failed");
-
-  const blob=await response.blob();
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-
-  a.href=url;
-  a.download="Revora-AI-QR.png";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
- }catch(e){
-  window.open(qrImageUrl,"_blank");
- }
-}
-
-function openCustomerPage(){
- const params=new URLSearchParams(window.location.search);
-
- if(params.get("customer")!=="1") return;
-
- business.name=params.get("business")||"Business";
- business.reviewLink=params.get("review")||"";
- business.keywords=params.get("keywords")||"";
- business.logoURL=params.get("logo")||"";
-
- document.getElementById("businessPage").classList.add("hidden");
- document.getElementById("customerPage").classList.remove("hidden");
-
- document.getElementById("customerBusiness").innerText=business.name;
-
- if(business.logoURL){
-  const logo=document.getElementById("customerLogo");
-  logo.src=business.logoURL;
-  logo.classList.remove("hidden");
-
-  logo.onerror=()=>logo.classList.add("hidden");
- }
-
- const keywordBox=document.getElementById("customerKeywords");
- keywordBox.innerHTML="";
-
- const keywords=business.keywords.split(",")
-  .map(k=>k.trim()).filter(k=>k.length>0);
-
- keywords.forEach(keyword=>{
-  const label=document.createElement("label");
-  const checkbox=document.createElement("input");
-
-  checkbox.type="checkbox";
-  checkbox.value=keyword;
-  checkbox.name="reviewKeyword";
-
-  label.appendChild(checkbox);
-  label.appendChild(document.createTextNode(keyword));
-  keywordBox.appendChild(label);
- });
-
- if(keywords.length===0){
-  keywordBox.innerText="No business keywords added.";
- }
-}
-
-function setRating(rating){
- selectedRating=rating;
-
- document.querySelectorAll(".rating button").forEach((button,index)=>{
-  button.classList.toggle("selected",index<rating);
- });
-
- document.getElementById("ratingText").innerText=
-  "You selected "+rating+" out of 5 stars.";
-}
-
-async function generateReview(){
- if(!selectedRating){
-  alert("Please select your star rating.");
-  return;
- }
-
- const selectedKeywords=Array.from(
-  document.querySelectorAll('input[name="reviewKeyword"]:checked')
- ).map(item=>item.value);
-
- if(selectedKeywords.length===0){
-  alert("Please select at least one keyword.");
-  return;
- }
-
- const language=document.getElementById("language").value;
- const button=document.getElementById("generateButton");
- const result=document.getElementById("result");
-
- button.disabled=true;
- button.innerText="Generating...";
- result.innerText="AI is preparing your review...";
-
- try{
-  const response=await fetch(API_URL,{
+  const data = await api("/auth/bootstrap",{
    method:"POST",
-   headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
-    businessName:business.name,
-    rating:selectedRating,
-    keywords:selectedKeywords,
-    language:language
+    secret:document.getElementById("setupSecret").value,
+    name:document.getElementById("setupName").value,
+    email:document.getElementById("setupEmail").value,
+    password:document.getElementById("setupPassword").value
    })
   });
-
-  const data=await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error||"Review generation failed.");
-  }
-
-  generatedReview=data.generatedText||"";
-
-  if(!generatedReview){
-   throw new Error("No AI response received.");
-  }
-
-  result.innerText=generatedReview;
-
- }catch(error){
-  generatedReview="";
-  result.innerText="Error: "+error.message;
- }finally{
-  button.disabled=false;
-  button.innerText="Generate AI Review";
- }
-}
-
-async function copyReview(){
- if(!generatedReview){
-  alert("Please generate your review first.");
-  return;
- }
-
- try{
-  await navigator.clipboard.writeText(generatedReview);
-  alert("Review copied!");
+  message.className = "message success";
+  message.textContent = data.message || "Super Admin created.";
  }catch(e){
-  alert("Please select and copy the review manually.");
+  message.className = "message";
+  message.textContent = e.message;
  }
 }
 
-function postGoogleReview(){
- if(!generatedReview){
-  alert("Please generate your review first.");
-  return;
- }
-
- if(!business.reviewLink){
-  alert("Google review link is not available.");
-  return;
- }
-
- window.open(business.reviewLink,"_blank");
+async function login(){
+ const message = document.getElementById("loginMessage");
+ message.textContent = "Logging in...";
+ try{
+  const data = await api("/auth/login",{
+   method:"POST",
+   body:JSON.stringify({
+    email:document.getElementById("loginEmail").value,
+    password:document.getElementById("loginPassword").value
+   })
+  });
+  token = data.token;
+  currentUser = data.user;
+  localStorage.setItem("revoraToken",token);
+  localStorage.setItem("revoraUser",JSON.stringify(currentUser));
+  showDashboard();
+ }catch(e){message.textContent=e.message;}
 }
 
-loadBusiness();
-openCustomerPage();
+function showDashboard(){
+ document.getElementById("loginScreen").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ document.getElementById("roleText").textContent =
+  currentUser ? currentUser.role.replace("_"," ").toUpperCase() : "Admin";
+ document.getElementById("accountInfo").textContent =
+  currentUser ? currentUser.name + " | " + currentUser.email : "";
+ const isSuper = currentUser && currentUser.role === "super_admin";
+ document.getElementById("agencyCard").classList.toggle("hidden",!isSuper);
+ document.getElementById("revenueCard").classList.toggle("hidden",!isSuper);
+ document.getElementById("businessAgency").classList.toggle("hidden",!isSuper);
+ document.getElementById("addPlanCard").classList.toggle("hidden",!isSuper);
+ loadDashboard();
+}
+
+async function logout(){
+ try{await api("/auth/logout",{method:"POST"});}catch(e){}
+ token="";
+ currentUser=null;
+ localStorage.removeItem("revoraToken");
+ localStorage.removeItem("revoraUser");
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("loginScreen").classList.remove("hidden");
+}
+
+function openPage(id,button,title){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ document.getElementById("pageTitle").textContent=title;
+ if(id==="overview")loadDashboard();
+ if(id==="ai")loadAI();
+ if(id==="business")loadBusinesses();
+ if(id==="plans")loadPlans();
+ if(id==="reviews")loadReviews();
+ if(id==="subscription")loadSubscriptions();
+ if(id==="users")loadUsers();
+}
+
+function table(headers,rows){
+ if(!rows || !rows.length)return "<p>No records found.</p>";
+ return "<table><thead><tr>"+headers.map(h=>"<th>"+escapeHTML(h)+"</th>").join("")+
+ "</tr></thead><tbody>"+rows.map(row=>"<tr>"+row.map(v=>"<td>"+escapeHTML(v==null?"":String(v))+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+}
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showError(id,error){
+ document.getElementById(id).innerHTML="<p class='message'>"+escapeHTML(error.message)+"</p>";
+}
+
+async function loadDashboard(){
+ try{
+  const d=await api("/dashboard");
+  document.getElementById("statBusinesses").textContent=d.businesses||0;
+  document.getElementById("statAI").textContent=d.ai_uses||0;
+  document.getElementById("statReviews").textContent=d.reviews||0;
+  document.getElementById("statAgencies").textContent=d.agencies||0;
+  document.getElementById("statRevenue").textContent="₹"+(d.revenue||0);
+ }catch(e){console.error(e);}
+}
+
+async function loadBusinesses(){
+ const box=document.getElementById("businessList");
+ box.textContent="Loading...";
+ try{
+  const d=await api("/businesses");
+  box.innerHTML=table(["Name","Category","Contact","Google Review Link"],
+   (d.businesses||[]).map(b=>[b.name,b.category,b.contact,b.google_review_link]));
+ }catch(e){showError("businessList",e);}
+}
+
+async function addBusiness(){
+ const msg=document.getElementById("businessMessage");
+ try{
+  const body={
+   name:document.getElementById("businessName").value,
+   google_review_link:document.getElementById("businessLink").value,
+   category:document.getElementById("businessCategory").value,
+   contact:document.getElementById("businessContact").value
+  };
+  if(currentUser.role==="super_admin")body.agency_id=document.getElementById("businessAgency").value;
+  const d=await api("/businesses",{method:"POST",body:JSON.stringify(body)});
+  msg.className="message success";msg.textContent=d.message;
+  loadBusinesses();
+ }catch(e){msg.className="message";msg.textContent=e.message;}
+}
+
+async function loadAI(){
+ const box=document.getElementById("aiResult");
+ box.textContent="Loading...";
+ try{
+  const d=await api("/ai-usage");
+  box.innerHTML=table(["Agency ID","AI Uses"],
+   (d.usage||[]).map(x=>[x.agency_id||"Your Agency",x.total||0]));
+ }catch(e){showError("aiResult",e);}
+}
+
+async function loadPlans(){
+ const box=document.getElementById("plansList");
+ box.textContent="Loading...";
+ try{
+  const d=await api("/plans");
+  box.innerHTML=table(["Plan","Price","Duration (days)","AI Limit","Status"],
+   (d.plans||[]).map(p=>[p.name,"₹"+p.price,p.duration_days,p.ai_limit,p.status]));
+ }catch(e){showError("plansList",e);}
+}
+
+async function addPlan(){
+ const msg=document.getElementById("planMessage");
+ try{
+  const d=await api("/plans",{method:"POST",body:JSON.stringify({
+   name:document.getElementById("planName").value,
+   price:Number(document.getElementById("planPrice").value),
+   duration_days:Number(document.getElementById("planDays").value||30),
+   ai_limit:Number(document.getElementById("planLimit").value||0)
+  })});
+  msg.className="message success";msg.textContent=d.message;
+  loadPlans();
+ }catch(e){msg.className="message";msg.textContent=e.message;}
+}
+
+async function loadReviews(){
+ const box=document.getElementById("reviewsList");
+ box.textContent="Loading...";
+ try{
+  const d=await api("/reviews");
+  box.innerHTML=table(["Business ID","Rating","Language","Review Draft","Date"],
+   (d.reviews||[]).map(r=>[r.business_id,r.rating,r.language,r.draft,r.created_at]));
+ }catch(e){showError("reviewsList",e);}
+}
+
+async function loadSubscriptions(){
+ const box=document.getElementById("subscriptionList");
+ box.textContent="Loading...";
+ try{
+  const d=await api("/subscriptions");
+  box.innerHTML=table(["Agency ID","Plan","Status","Start Date","End Date"],
+   (d.subscriptions||[]).map(s=>[s.agency_id,s.plan,s.status,s.start_date,s.end_date]));
+ }catch(e){showError("subscriptionList",e);}
+}
+
+async function loadUsers(){
+ const box=document.getElementById("usersList");
+ box.textContent="Loading...";
+ try{
+  const d=await api("/users");
+  box.innerHTML=table(["Name","Email","Role","Created"],
+   (d.users||[]).map(u=>[u.name,u.email,u.role,u.created_at]));
+ }catch(e){showError("usersList",e);}
+}
+
+if(token && currentUser){
+ api("/auth/me").then(()=>showDashboard()).catch(()=>{
+  localStorage.removeItem("revoraToken");
+  localStorage.removeItem("revoraUser");
+  token="";
+  currentUser=null;
+ });
+}
 </script>
-
 </body>
 </html>
