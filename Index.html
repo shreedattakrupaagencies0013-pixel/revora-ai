@@ -49,3 +49,26 @@ button {
 
 <div class="card">
 <h2>Customer AI Review Generator</h2>
+  <label>Your Experience</label>
+<textarea id="experience" placeholder="Write your real experience..." rows="4"></textarea>
+
+<label>Star Rating</label>
+<select id="rating">
+<option value="5">⭐⭐⭐⭐⭐ 5 Star</option>
+<option value="4">⭐⭐⭐⭐ 4 Star</option>
+<option value="3">⭐⭐⭐ 3 Star</option>
+<option value="2">⭐⭐ 2 Star</option>
+<option value="1">⭐ 1 Star</option>
+</select>
+
+<label>Language</label>
+<select id="language">
+<option value="Marathi">Marathi</option>
+<option value="Hindi">Hindi</option>
+<option value="English">English</option>
+</select>
+
+<button onclick="generateReview()">Generate AI Review</button>
+
+<div id="reviewResult"></div>
+</div>
