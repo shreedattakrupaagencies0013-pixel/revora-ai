@@ -3,7 +3,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "revora-ai",
   "main": "worker.js",
-  "compatibility_date": "2026-12-19",
+  "compatibility_date": "2026-12-18",
   "assets": {
     "directory": ".",
     "binding": "ASSETS"
