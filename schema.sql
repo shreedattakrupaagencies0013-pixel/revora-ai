@@ -180,3 +180,84 @@ ON activity_logs(agency_id);
 
 CREATE INDEX IF NOT EXISTS idx_scans_business
 ON qr_scans(business_id);
+
+-- =====================================
+-- REVORA AI - AUTH & DASHBOARD TABLES
+-- =====================================
+
+PRAGMA foreign_keys = ON;
+
+-- 1. Super Admin
+CREATE TABLE IF NOT EXISTS super_admins (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Login Sessions
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  user_id TEXT,
+  super_admin_id TEXT,
+  agency_id TEXT,
+  role TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (super_admin_id) REFERENCES super_admins(id),
+  FOREIGN KEY (agency_id) REFERENCES agencies(id)
+);
+
+-- 3. AI Usage Tracking
+CREATE TABLE IF NOT EXISTS ai_usage (
+  id TEXT PRIMARY KEY,
+  agency_id TEXT NOT NULL,
+  user_id TEXT,
+  business_id TEXT,
+  request_count INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (agency_id) REFERENCES agencies(id),
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (business_id) REFERENCES businesses(id)
+);
+
+-- 4. Plans
+CREATE TABLE IF NOT EXISTS plans (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  price REAL NOT NULL DEFAULT 0,
+  duration_days INTEGER NOT NULL DEFAULT 30,
+  ai_limit INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 5. User Settings
+CREATE TABLE IF NOT EXISTS user_settings (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL UNIQUE,
+  language TEXT DEFAULT 'Marathi',
+  notifications INTEGER DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- 6. Indexes
+CREATE INDEX IF NOT EXISTS idx_sessions_token
+ON sessions(token_hash);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry
+ON sessions(expires_at);
+
+CREATE INDEX IF NOT EXISTS idx_ai_usage_agency
+ON ai_usage(agency_id);
+
+CREATE INDEX IF NOT EXISTS idx_ai_usage_business
+ON ai_usage(business_id);
+
+CREATE INDEX IF NOT EXISTS idx_plans_status
+ON plans(status);
