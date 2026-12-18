@@ -12,7 +12,6 @@ body{margin:0;background:#f1f5f9;font-family:Arial;color:#172554}
 header{background:#14264e;color:white;padding:24px;text-align:center}
 main{max-width:750px;margin:auto;padding:15px}
 .card{background:white;padding:20px;margin:15px 0;border-radius:14px;box-shadow:0 3px 12px #ddd}
-h2{margin-top:0}
 label{display:block;font-weight:bold;margin-top:14px}
 input,textarea,select{width:100%;padding:12px;margin-top:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
 button{padding:13px;background:#14264e;color:white;border:0;border-radius:8px;font-size:16px;width:100%;margin-top:14px}
@@ -22,7 +21,6 @@ button{padding:13px;background:#14264e;color:white;border:0;border-radius:8px;fo
 #qr{display:flex;justify-content:center;margin:20px}
 .result{background:#f1f5f9;padding:14px;border-radius:8px;white-space:pre-wrap;margin-top:12px}
 .hidden{display:none}
-.star{font-size:30px;color:#e5a000;cursor:pointer}
 footer{text-align:center;padding:20px;color:#64748b}
 </style>
 </head>
@@ -34,11 +32,9 @@ footer{text-align:center;padding:20px;color:#64748b}
 </header>
 
 <main>
-
 <section id="admin">
 <div class="card">
 <h2>Business Setup</h2>
-
 <label>Business Name</label>
 <input id="businessName" placeholder="Enter business name">
 
@@ -88,7 +84,6 @@ footer{text-align:center;padding:20px;color:#64748b}
 </select>
 
 <button onclick="generateReview()">✨ Generate AI Review</button>
-
 <div id="result" class="result">Your AI review will appear here.</div>
 
 <button class="secondary" onclick="copyReview()">Copy Review</button>
@@ -96,171 +91,140 @@ footer{text-align:center;padding:20px;color:#64748b}
 <p><small>Please check and edit your review before posting. Only share your genuine experience.</small></p>
 </div>
 </section>
-
 </main>
 
 <footer>Powered by Revora AI | Shree Dattakrupa Digital Marketing Agency</footer>
 
 <script>
-const API_URL = "https://revora-ai.shreedattakrupaagencies0013.workers.dev/api/generate";
-
-let currentBusiness = null;
+const API_URL="https://revora-ai.shreedattakrupaagencies0013.workers.dev/api/generate";
+let currentBusiness=null;
 
 function saveBusiness(){
- const name=document.getElementById("businessName").value.trim();
- const link=document.getElementById("googleLink").value.trim();
- const words=document.getElementById("keywords").value.trim();
+const name=document.getElementById("businessName").value.trim();
+const link=document.getElementById("googleLink").value.trim();
+const words=document.getElementById("keywords").value.trim();
 
- if(!name || !link){
-  alert("Enter business name and Google review link");
-  return;
- }
+if(!name||!link){alert("Enter business name and Google review link");return;}
 
- try{
-  const url=new URL(link);
-  if(!["http:","https:"].includes(url.protocol)) throw new Error();
- }catch(e){
-  alert("Enter a valid Google review link");
-  return;
- }
+try{
+const url=new URL(link);
+if(!["http:","https:"].includes(url.protocol))throw new Error();
+}catch(e){alert("Enter a valid Google review link");return;}
 
- currentBusiness={
-  name:name,
-  link:link,
-  keywords:words.split(",").map(x=>x.trim()).filter(Boolean)
- };
-
- localStorage.setItem("revoraBusiness",JSON.stringify(currentBusiness));
- document.getElementById("businessInfo").textContent="Business: "+name;
- alert("Business saved successfully!");
+currentBusiness={name,link,keywords:words.split(",").map(x=>x.trim()).filter(Boolean)};
+localStorage.setItem("revoraBusiness",JSON.stringify(currentBusiness));
+document.getElementById("businessInfo").textContent="Business: "+name;
+alert("Business saved successfully!");
 }
 
 function makeQR(){
- if(!currentBusiness){
-  const saved=localStorage.getItem("revoraBusiness");
-  if(saved) currentBusiness=JSON.parse(saved);
- }
- if(!currentBusiness){
-  alert("Save business details first");
-  return;
- }
+if(!currentBusiness){
+const saved=localStorage.getItem("revoraBusiness");
+if(saved)currentBusiness=JSON.parse(saved);
+}
+if(!currentBusiness){alert("Save business details first");return;}
 
- const customerURL=new URL(location.href);
- customerURL.search="";
- customerURL.searchParams.set("customer","1");
- customerURL.searchParams.set("business",currentBusiness.name);
- customerURL.searchParams.set("google",currentBusiness.link);
- customerURL.searchParams.set("keywords",currentBusiness.keywords.join(","));
+const customerURL=new URL(location.href);
+customerURL.search="";
+customerURL.searchParams.set("customer","1");
+customerURL.searchParams.set("business",currentBusiness.name);
+customerURL.searchParams.set("google",currentBusiness.link);
+customerURL.searchParams.set("keywords",currentBusiness.keywords.join(","));
 
- document.getElementById("qr").innerHTML="";
- new QRCode(document.getElementById("qr"),{
-  text:customerURL.toString(),
-  width:220,
-  height:220
- });
+document.getElementById("qr").innerHTML="";
+new QRCode(document.getElementById("qr"),{
+text:customerURL.toString(),width:220,height:220
+});
 }
 
 function downloadQR(){
- const canvas=document.querySelector("#qr canvas");
- const img=document.querySelector("#qr img");
- const source=canvas?canvas.toDataURL("image/png"):(img?img.src:null);
- if(!source){alert("Generate QR first");return;}
- const a=document.createElement("a");
- a.href=source;
- a.download="Revora-AI-QR.png";
- a.click();
+const canvas=document.querySelector("#qr canvas");
+const img=document.querySelector("#qr img");
+const source=canvas?canvas.toDataURL("image/png"):(img?img.src:null);
+if(!source){alert("Generate QR first");return;}
+const a=document.createElement("a");
+a.href=source;a.download="Revora-AI-QR.png";a.click();
 }
 
 function openCustomer(){
- const params=new URLSearchParams(location.search);
- const name=params.get("business");
- const google=params.get("google");
- const keywords=params.get("keywords")||"";
+const params=new URLSearchParams(location.search);
+const name=params.get("business");
+const google=params.get("google");
+const keywords=params.get("keywords")||"";
+if(!name||!google)return;
 
- if(!name || !google) return;
+document.getElementById("admin").classList.add("hidden");
+document.getElementById("customer").classList.remove("hidden");
+document.getElementById("customerBusiness").textContent="Business: "+name;
+currentBusiness={name,link:google};
 
- document.getElementById("admin").classList.add("hidden");
- document.getElementById("customer").classList.remove("hidden");
- document.getElementById("customerBusiness").textContent="Business: "+name;
- currentBusiness={name,link:google};
-
- const list=document.getElementById("keywordList");
- list.innerHTML="";
- keywords.split(",").filter(Boolean).forEach(word=>{
-  const label=document.createElement("label");
-  label.className="keyword";
-  const cb=document.createElement("input");
-  cb.type="checkbox";
-  cb.value=word;
-  label.appendChild(cb);
-  label.appendChild(document.createTextNode(word));
-  list.appendChild(label);
- });
+const list=document.getElementById("keywordList");
+list.innerHTML="";
+keywords.split(",").filter(Boolean).forEach(word=>{
+const label=document.createElement("label");
+label.className="keyword";
+const cb=document.createElement("input");
+cb.type="checkbox";cb.value=word;
+label.appendChild(cb);
+label.appendChild(document.createTextNode(word));
+list.appendChild(label);
+});
 }
 
 async function generateReview(){
- const experience=document.getElementById("experience").value.trim();
- const rating=document.getElementById("rating").value;
- const language=document.getElementById("language").value;
- const selected=[...document.querySelectorAll("#keywordList input:checked")].map(x=>x.value);
+const experience=document.getElementById("experience").value.trim();
+const rating=document.getElementById("rating").value;
+const language=document.getElementById("language").value;
+const selected=[...document.querySelectorAll("#keywordList input:checked")].map(x=>x.value);
 
- if(!experience){
-  alert("Please describe your real experience");
-  return;
- }
+if(!experience){alert("Please describe your real experience");return;}
 
- const result=document.getElementById("result");
- result.textContent="Generating AI Review...";
+const result=document.getElementById("result");
+result.textContent="Generating AI Review...";
 
- try{
-  const response=await fetch(API_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({
-    mode:"customer",
-    experience:"Customer's actual experience: "+experience+
-      ". Selected keywords, include only if consistent with the experience: "+selected.join(", "),
-    rating:rating,
-    language:language
-   })
-  });
-
-  const data=await response.json();
-  if(!response.ok || !data.success){
-   throw new Error(data.error||"AI generation failed");
-  }
-  result.textContent=data.generatedText;
- }catch(error){
-  result.textContent="Error: "+error.message;
- }
+try{
+const response=await fetch(API_URL,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+mode:"customer",
+experience:"Customer's actual experience: "+experience+
+". Selected keywords, include only if consistent with the experience: "+selected.join(", "),
+rating,language
+})
+});
+const data=await response.json();
+if(!response.ok||!data.success)throw new Error(data.error||"AI generation failed");
+result.textContent=data.generatedText;
+}catch(error){result.textContent="Error: "+error.message;}
 }
 
 function copyReview(){
- const text=document.getElementById("result").textContent;
- if(!text || text.includes("appear here") || text.includes("Generating")){
-  alert("Generate review first");return;
- }
- navigator.clipboard.writeText(text)
- .then(()=>alert("Review copied!"))
- .catch(()=>alert("Please select and copy the review."));
+const text=document.getElementById("result").textContent;
+if(!text||text.includes("appear here")||text.includes("Generating")){
+alert("Generate review first");return;
+}
+navigator.clipboard.writeText(text)
+.then(()=>alert("Review copied!"))
+.catch(()=>alert("Please select and copy the review."));
 }
 
 function postGoogle(){
- if(!currentBusiness || !currentBusiness.link){
-  alert("Google Review link unavailable");return;
- }
- window.open(currentBusiness.link,"_blank");
+if(!currentBusiness||!currentBusiness.link){
+alert("Google Review link unavailable");return;
+}
+window.open(currentBusiness.link,"_blank");
 }
 
 openCustomer();
 
 const saved=localStorage.getItem("revoraBusiness");
-if(saved && !new URLSearchParams(location.search).has("customer")){
- currentBusiness=JSON.parse(saved);
- document.getElementById("businessName").value=currentBusiness.name;
- document.getElementById("googleLink").value=currentBusiness.link;
- document.getElementById("keywords").value=currentBusiness.keywords.join(", ");
- document.getElementById("businessInfo").textContent="Business: "+currentBusiness.name;
+if(saved&&!new URLSearchParams(location.search).has("customer")){
+currentBusiness=JSON.parse(saved);
+document.getElementById("businessName").value=currentBusiness.name;
+document.getElementById("googleLink").value=currentBusiness.link;
+document.getElementById("keywords").value=currentBusiness.keywords.join(", ");
+document.getElementById("businessInfo").textContent="Business: "+currentBusiness.name;
 }
 </script>
 </body>
