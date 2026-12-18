@@ -3,9 +3,19 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "revora-ai",
   "main": "worker.js",
-  "compatibility_date": "2026-12-18",
+  "compatibility_date": "2026-12-19",
+
   "assets": {
-    "directory": ".",
-    "binding": "ASSETS"
-  }
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "YOUR_DATABASE_NAME",
+      "database_id": "YOUR_DATABASE_ID"
+    }
+  ]
 }
