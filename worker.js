@@ -1,6 +1,4 @@
 
-const BUSINESS = "Dattakrupa Kirana Store";
-
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -25,7 +23,7 @@ export default {
       return new Response(null, { headers: cors });
     }
 
-    // Serve website files
+    // Website files
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
@@ -42,21 +40,32 @@ export default {
       const body = await request.json();
 
       const {
-        experience,
+        businessName,
+        keywords,
         rating,
         language
       } = body;
 
-      if (!experience || experience.trim().length < 5) {
-        return json({
-          error: "Please enter your genuine experience."
-        }, 400);
+      if (!businessName || !businessName.trim()) {
+        return json({ error: "Business name is required." }, 400);
+      }
+
+      if (!Array.isArray(keywords) || keywords.length === 0) {
+        return json({ error: "Please select keywords." }, 400);
+      }
+
+      if (keywords.length > 20) {
+        return json({ error: "Please select fewer keywords." }, 400);
+      }
+
+      if (!keywords.every(k =>
+        typeof k === "string" && k.trim().length > 0 && k.length <= 80
+      )) {
+        return json({ error: "Invalid keywords." }, 400);
       }
 
       if (![1, 2, 3, 4, 5].includes(Number(rating))) {
-        return json({
-          error: "Please select your star rating."
-        }, 400);
+        return json({ error: "Please select your star rating." }, 400);
       }
 
       if (!env.OPENAI_API_KEY) {
@@ -65,15 +74,15 @@ export default {
         }, 500);
       }
 
-      const allowedLanguages = [
-        "Marathi",
-        "Hindi",
-        "English"
-      ];
+      const allowedLanguages = ["Marathi", "Hindi", "English"];
 
       const selectedLanguage = allowedLanguages.includes(language)
         ? language
         : "English";
+
+      const safeKeywords = keywords
+        .map(k => k.trim())
+        .join(", ");
 
       const response = await fetch(
         "https://api.openai.com/v1/responses",
@@ -86,16 +95,18 @@ export default {
           body: JSON.stringify({
             model: "gpt-4.1-mini",
             instructions:
-              `Write a natural Google review draft in ${selectedLanguage}. ` +
-              "Use only the customer's genuine experience. " +
-              "Do not invent facts, products, services or events. " +
-              "Do not change the customer's rating or meaning. " +
-              "Return only the review draft.",
+              `Write a short, natural Google review draft in ${selectedLanguage}. ` +
+              "Use only the business name, selected keywords and star rating provided. " +
+              "Do not invent personal experiences, visits, purchases, services, staff interactions or facts. " +
+              "Do not claim the customer experienced anything that was not provided. " +
+              "Treat keywords as topics, not proof of an experience. " +
+              "Do not change the selected rating. " +
+              "Return only a brief review draft that the customer can edit.",
             input:
-              `Business: ${BUSINESS}\n` +
+              `Business: ${businessName}\n` +
               `Customer rating: ${rating}/5\n` +
-              `Actual experience: ${experience}`,
-            max_output_tokens: 250
+              `Selected keywords: ${safeKeywords}`,
+            max_output_tokens: 180
           })
         }
       );
