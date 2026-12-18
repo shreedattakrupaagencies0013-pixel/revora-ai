@@ -237,6 +237,11 @@ export default {
     }
 
     if (!path.startsWith("/api/")) {
+      if (!env.ASSETS) {
+        return new Response("Website assets binding ASSETS is missing.", {
+          status: 500
+        });
+      }
       return env.ASSETS.fetch(request);
     }
 
@@ -279,7 +284,6 @@ export default {
         }
 
         const passwordHash = await createPasswordHash(password);
-
         const adminId = uid();
 
         await env.DB.prepare(`
@@ -291,6 +295,58 @@ export default {
         return json({
           success: true,
           message: "Super Admin created. You can now log in."
+        });
+      }
+
+      // --------------------------------
+      // SUPER ADMIN PASSWORD RESET
+      // --------------------------------
+
+      if (
+        path === "/api/auth/reset-super-admin-password" &&
+        request.method === "POST"
+      ) {
+        if (!env.BOOTSTRAP_SECRET) {
+          return json({ error: "Security key is not configured." }, 500);
+        }
+
+        const body = await request.json();
+
+        if (body.secret !== env.BOOTSTRAP_SECRET) {
+          return json({ error: "Invalid security key." }, 401);
+        }
+
+        const email = String(body.email || "").trim().toLowerCase();
+        const password = String(body.password || "");
+
+        if (!email || password.length < 12) {
+          return json({
+            error: "Email required. Password must be at least 12 characters."
+          }, 400);
+        }
+
+        const account = await env.DB.prepare(
+          "SELECT id FROM super_admins WHERE email = ?"
+        ).bind(email).first();
+
+        if (!account) {
+          return json({ error: "Super Admin not found." }, 404);
+        }
+
+        const passwordHash = await createPasswordHash(password);
+
+        await env.DB.prepare(
+          "UPDATE super_admins SET password_hash = ? WHERE email = ?"
+        ).bind(passwordHash, email).run();
+
+        // Revoke existing sessions after password reset
+        await env.DB.prepare(
+          "DELETE FROM sessions WHERE super_admin_id = ?"
+        ).bind(account.id).run();
+
+        return json({
+          success: true,
+          message: "Super Admin password reset successful. Please log in again."
         });
       }
 
@@ -384,9 +440,7 @@ export default {
         return json({ error: "Please log in again." }, 401);
       }
 
-      // --------------------------------
       // LOGOUT
-      // --------------------------------
 
       if (path === "/api/auth/logout" && request.method === "POST") {
         const token = (request.headers.get("Authorization") || "").slice(7);
@@ -398,9 +452,7 @@ export default {
         return json({ success: true, message: "Logged out." });
       }
 
-      // --------------------------------
       // CURRENT USER
-      // --------------------------------
 
       if (path === "/api/auth/me" && request.method === "GET") {
         return json({
@@ -410,9 +462,7 @@ export default {
         });
       }
 
-      // --------------------------------
       // DASHBOARD OVERVIEW
-      // --------------------------------
 
       if (path === "/api/dashboard" && request.method === "GET") {
         if (requireRole(user, "super_admin")) {
@@ -470,9 +520,7 @@ export default {
         });
       }
 
-      // --------------------------------
       // BUSINESS LIST
-      // --------------------------------
 
       if (path === "/api/businesses" && request.method === "GET") {
         let result;
@@ -492,9 +540,7 @@ export default {
         return json({ success: true, businesses: result.results });
       }
 
-      // --------------------------------
       // ADD BUSINESS
-      // --------------------------------
 
       if (path === "/api/businesses" && request.method === "POST") {
         const body = await request.json();
@@ -556,15 +602,11 @@ export default {
         });
       }
 
-      // --------------------------------
       // AI REVIEW GENERATOR
-      // --------------------------------
 
       if (path === "/api/generate" && request.method === "POST") {
         const body = await request.json();
-
         const generatedText = await generateAI(env, body);
-
         const agencyId = user.agency_id;
 
         if (agencyId) {
@@ -606,9 +648,7 @@ export default {
         });
       }
 
-      // --------------------------------
       // REVIEWS
-      // --------------------------------
 
       if (path === "/api/reviews" && request.method === "GET") {
         let result;
@@ -628,9 +668,7 @@ export default {
         return json({ success: true, reviews: result.results });
       }
 
-      // --------------------------------
       // PLANS
-      // --------------------------------
 
       if (path === "/api/plans" && request.method === "GET") {
         const result = await env.DB.prepare(`
@@ -667,9 +705,7 @@ export default {
         return json({ success: true, message: "Plan created." });
       }
 
-      // --------------------------------
       // SUBSCRIPTIONS
-      // --------------------------------
 
       if (path === "/api/subscriptions" && request.method === "GET") {
         let result;
@@ -692,9 +728,7 @@ export default {
         });
       }
 
-      // --------------------------------
       // AI USAGE
-      // --------------------------------
 
       if (path === "/api/ai-usage" && request.method === "GET") {
         let result;
@@ -716,9 +750,7 @@ export default {
         return json({ success: true, usage: result.results });
       }
 
-      // --------------------------------
       // USERS
-      // --------------------------------
 
       if (path === "/api/users" && request.method === "GET") {
         if (requireRole(user, "super_admin")) {
