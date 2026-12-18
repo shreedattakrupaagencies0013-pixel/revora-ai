@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revora AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:Arial;background:#f1f5f9;color:#172554}
+header{background:#172554;color:white;text-align:center;padding:25px;border-radius:15px}
+.card{background:white;padding:20px;margin-top:18px;border-radius:14px;box-shadow:0 3px 12px #ddd}
+h2{color:#172554}
+label{display:block;margin-top:14px;font-weight:bold}
+input,textarea,select{width:100%;padding:12px;margin-top:7px;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{width:100%;padding:13px;margin-top:15px;background:#172554;color:white;border:0;border-radius:8px;font-size:16px;font-weight:bold}
+.result{background:#f1f5f9;padding:12px;margin-top:12px;border-radius:8px;white-space:pre-wrap}
+small{color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>REVORA AI</h1>
+<p>Smart Google Review Management</p>
+</header>
+
+<div class="card">
+<h2>⭐ Customer AI Review Generator</h2>
+
+<label>Business Name</label>
+<input id="business" value="Dattakrupa Kirana Store">
+
+<label>Your Real Experience</label>
+<textarea id="experience" rows="4" placeholder="Write your actual experience"></textarea>
+
+<label>Your Star Rating</label>
+<select id="rating">
+<option value="5">⭐⭐⭐⭐⭐ 5 Star</option>
+<option value="4">⭐⭐⭐⭐ 4 Star</option>
+<option value="3">⭐⭐⭐ 3 Star</option>
+<option value="2">⭐⭐ 2 Star</option>
+<option value="1">⭐ 1 Star</option>
+</select>
+
+<label>Language</label>
+<select id="language">
+<option value="Marathi">Marathi</option>
+<option value="Hindi">Hindi</option>
+<option value="English">English</option>
+</select>
+
+<button onclick="customerGenerate()">Generate AI Review</button>
+<div id="customerResult" class="result">Your review will appear here.</div>
+<button onclick="copyText('customerResult')">Copy Review</button>
+<button onclick="openGoogle()">Post on Google</button>
+<small>AI drafts your review from your own experience. Check and edit it before posting.</small>
+</div>
+
+<div class="card">
+<h2>🏢 Business Owner AI Reply Generator</h2>
+
+<label>Owner Password</label>
+<input id="ownerPassword" type="password" placeholder="Enter owner password">
+
+<label>Customer Name</label>
+<input id="customerName" placeholder="Customer name">
+
+<label>Customer's Actual Review</label>
+<textarea id="review" rows="4" placeholder="Paste actual customer review"></textarea>
+
+<label>Star Rating</label>
+<select id="ownerRating">
+<option value="5">5 Star</option>
+<option value="4">4 Star</option>
+<option value="3">3 Star</option>
+<option value="2">2 Star</option>
+<option value="1">1 Star</option>
+</select>
+
+<label>Reply Language</label>
+<select id="ownerLanguage">
+<option value="Marathi">Marathi</option>
+<option value="Hindi">Hindi</option>
+<option value="English">English</option>
+</select>
+
+<button onclick="ownerGenerate()">Generate Owner Reply</button>
+<div id="ownerResult" class="result">Your reply will appear here.</div>
+<button onclick="copyText('ownerResult')">Copy Reply</button>
+</div>
+
+<footer style="text-align:center;padding:25px">
+<p>Powered by Revora AI</p>
+<p>Shree Dattakrupa Digital Marketing Agency</p>
+</footer>
+
+<script>
+const API = "https://revora-ai.shreedattakrupaagencies0013.workers.dev/api/generate";
+const GOOGLE_URL = "https://g.page/r/CSFGz6OIaaZvEAE/review";
+
+async function sendRequest(payload, resultId) {
+  const box = document.getElementById(resultId);
+  box.textContent = "Generating... Please wait.";
+
+  try {
+    const response = await fetch(API, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Generation failed");
+    }
+
+    box.textContent = data.generatedText || "No text received.";
+  } catch (error) {
+    box.textContent = "Error: " + error.message;
+  }
+}
+
+function customerGenerate() {
+  const experience = document.getElementById("experience").value.trim();
+
+  if (!experience) {
+    alert("Please enter your real experience.");
+    return;
+  }
+
+  sendRequest({
+    mode: "customer",
+    business: document.getElementById("business").value,
+    experience,
+    rating: document.getElementById("rating").value,
+    language: document.getElementById("language").value
+  }, "customerResult");
+}
+
+function ownerGenerate() {
+  const password = document.getElementById("ownerPassword").value;
+  const name = document.getElementById("customerName").value.trim();
+  const review = document.getElementById("review").value.trim();
+
+  if (!password || !review) {
+    alert("Enter owner password and actual customer review.");
+    return;
+  }
+
+  sendRequest({
+    mode: "owner",
+    ownerPassword: password,
+    customerName: name,
+    review,
+    rating: document.getElementById("ownerRating").value,
+    language: document.getElementById("ownerLanguage").value
+  }, "ownerResult");
+}
+
+function copyText(id) {
+  const text = document.getElementById(id).textContent;
+  if (!text || text.includes("will appear here") || text.includes("Generating")) {
+    alert("Generate text first.");
+    return;
+  }
+  navigator.clipboard.writeText(text)
+    .then(() => alert("Copied successfully!"))
+    .catch(() => alert("Please select and copy the text."));
+}
+
+function openGoogle() {
+  window.open(GOOGLE_URL, "_blank");
+}
+</script>
+</body>
+</html>
