@@ -51,6 +51,7 @@ async function sha256(value) {
     "SHA-256",
     enc.encode(value)
   );
+
   return bytesToHex(new Uint8Array(digest));
 }
 
@@ -129,12 +130,25 @@ async function body(req) {
   }
 }
 
+// ============================================
+// DATABASE HELPERS
+// ============================================
+
 async function columns(db, table) {
   const allowed = [
-    "agencies", "users", "businesses", "sessions",
-    "super_admins", "activity_logs", "qr_codes",
-    "qr_code_details", "qr_scans", "review_drafts",
-    "ai_usage", "plans", "subscriptions",
+    "agencies",
+    "users",
+    "businesses",
+    "sessions",
+    "super_admins",
+    "activity_logs",
+    "qr_codes",
+    "qr_code_details",
+    "qr_scans",
+    "review_drafts",
+    "ai_usage",
+    "plans",
+    "subscriptions",
     "agency_settings"
   ];
 
@@ -308,7 +322,7 @@ async function generateKeywordSuggestions(
 }
 
 // ============================================
-// PUBLIC QR LANDING PAGE
+// HTML HELPERS
 // ============================================
 
 function escapeHtml(value) {
@@ -321,33 +335,472 @@ function escapeHtml(value) {
   }[c]));
 }
 
-function publicLanding(business, googleLink) {
+// ============================================
+// PUBLIC CUSTOMER AI REVIEW GENERATOR
+// ============================================
+
+async function generatePublicReview(env, business, input) {
+  if (!env.OPENAI_API_KEY) {
+    throw new Error("OPENAI_API_KEY secret is missing.");
+  }
+
+  const experience = String(
+    input.experience || ""
+  ).trim().slice(0, 1200);
+
+  const keywords = String(input.keywords || "")
+    .split(",")
+    .map(x => x.trim().slice(0, 60))
+    .filter(Boolean)
+    .slice(0, 8);
+
+  const rating = Number(input.rating);
+
+  const allowedLanguages = [
+    "Marathi",
+    "Hindi",
+    "English"
+  ];
+
+  const language = allowedLanguages.includes(input.language)
+    ? input.language
+    : "Marathi";
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("Please select a valid rating.");
+  }
+
+  if (!experience) {
+    throw new Error("Please describe your real experience.");
+  }
+
+  const prompt = `
+Write a natural, concise Google review in ${language}.
+
+Business name: ${business.name || business.business_name}
+Business category: ${business.category || business.business_category || "Business"}
+Customer selected rating: ${rating}/5
+
+Optional topics supplied by customer:
+${keywords.join(", ")}
+
+CUSTOMER'S OWN EXPERIENCE:
+${experience}
+
+STRICT RULES:
+- Rewrite only the customer's supplied experience.
+- Do not invent visits, purchases, services, staff names or events.
+- Do not add facts, claims or details not supplied by the customer.
+- Preserve the customer's actual meaning and sentiment.
+- Do not make the review more positive or negative than the customer's words.
+- Do not force keywords into the review.
+- Do not mention AI.
+- Do not ask the customer to change their rating.
+- Return only the review text.
+`;
+
+  const response = await fetch(
+    "https://api.openai.com/v1/responses",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "gpt-4.1-mini",
+        input: prompt
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || "AI request failed."
+    );
+  }
+
+  const review = (data.output || [])
+    .flatMap(item => item.content || [])
+    .filter(item => item.type === "output_text")
+    .map(item => item.text)
+    .join("\n")
+    .trim();
+
+  if (!review) {
+    throw new Error("AI did not generate a review.");
+  }
+
+  return review;
+}
+
+// ============================================
+// PUBLIC QR LANDING PAGE
+// ============================================
+
+function publicLanding(business, googleLink, token) {
+  const safeName = escapeHtml(business);
+  let safeLink = "";
+
+  try {
+    const parsed = new URL(String(googleLink || ""));
+
+    if (parsed.protocol === "https:") {
+      safeLink = parsed.href;
+    }
+  } catch {}
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Revora AI Review</title>
+<meta name="theme-color" content="#3157d5">
+<title>Revora AI - ${safeName}</title>
+
 <style>
-body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#202638}
-.wrap{max-width:480px;margin:50px auto;padding:20px}
-.card{background:white;padding:28px;border-radius:18px;box-shadow:0 8px 30px #0001}
-.brand{font-size:22px;font-weight:bold;color:#3157d5}
-h2{margin-top:25px}
-.muted{color:#667085;line-height:1.6}
-.btn{display:block;text-align:center;text-decoration:none;background:#3157d5;color:white;padding:14px;border-radius:10px;font-weight:bold;margin-top:20px}
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f3f5fa;
+  color:#202638;
+}
+
+.wrap{
+  max-width:500px;
+  margin:25px auto;
+  padding:15px;
+}
+
+.card{
+  background:white;
+  padding:24px;
+  border-radius:18px;
+  box-shadow:0 8px 30px #0001;
+}
+
+.brand{
+  font-size:23px;
+  font-weight:bold;
+  color:#3157d5;
+}
+
+h2{
+  margin:22px 0 8px;
+  font-size:23px;
+}
+
+.muted{
+  color:#667085;
+  line-height:1.6;
+  font-size:14px;
+}
+
+label{
+  display:block;
+  font-weight:bold;
+  margin:18px 0 8px;
+}
+
+select,input,textarea{
+  width:100%;
+  padding:13px;
+  border:1px solid #d7dce5;
+  border-radius:10px;
+  font:inherit;
+  background:white;
+}
+
+textarea{
+  min-height:105px;
+  resize:vertical;
+}
+
+.stars{
+  display:flex;
+  gap:9px;
+  margin:12px 0;
+}
+
+.star{
+  border:1px solid #ddd;
+  background:#fff;
+  border-radius:10px;
+  padding:10px;
+  flex:1;
+  font-size:25px;
+  color:#aaa;
+  cursor:pointer;
+}
+
+.star.active{
+  color:#f5a623;
+  border-color:#f5a623;
+  background:#fff9ed;
+}
+
+.btn{
+  width:100%;
+  border:0;
+  border-radius:10px;
+  padding:14px;
+  font-weight:bold;
+  font-size:15px;
+  margin-top:14px;
+  cursor:pointer;
+}
+
+.btn:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}
+
+.primary{
+  background:#3157d5;
+  color:white;
+}
+
+.secondary{
+  background:#edf1ff;
+  color:#3157d5;
+}
+
+.google{
+  display:block;
+  text-align:center;
+  text-decoration:none;
+  background:#18864b;
+  color:white;
+  padding:14px;
+  border-radius:10px;
+  font-weight:bold;
+  margin-top:14px;
+}
+
+#result{
+  display:none;
+  margin-top:18px;
+}
+
+#message{
+  font-size:13px;
+  color:#667085;
+  margin-top:10px;
+  line-height:1.5;
+}
+
+.footer{
+  text-align:center;
+  font-size:12px;
+  color:#98a2b3;
+  margin-top:20px;
+}
 </style>
 </head>
+
 <body>
+
 <div class="wrap">
 <div class="card">
+
 <div class="brand">Revora AI</div>
-<h2>${escapeHtml(business)}</h2>
-<p class="muted">Your honest feedback matters. Please share your own genuine experience on Google. Your rating and comments should reflect what you actually experienced.</p>
-<a class="btn" href="${escapeHtml(googleLink)}" target="_blank" rel="noopener">Continue to Google Review</a>
-<p class="muted" style="font-size:12px">Powered by Revora AI</p>
+
+<h2>${safeName}</h2>
+
+<p class="muted">
+Your honest feedback matters. Share your genuine experience.
+Your rating and comments should reflect what you actually experienced.
+</p>
+
+<label>Select Your Rating</label>
+
+<div class="stars">
+<button class="star" type="button" data-rating="1" aria-label="1 star">★</button>
+<button class="star" type="button" data-rating="2" aria-label="2 stars">★</button>
+<button class="star" type="button" data-rating="3" aria-label="3 stars">★</button>
+<button class="star" type="button" data-rating="4" aria-label="4 stars">★</button>
+<button class="star" type="button" data-rating="5" aria-label="5 stars">★</button>
+</div>
+
+<label>Keywords / Topics (optional)</label>
+
+<input
+  id="keywords"
+  maxlength="300"
+  placeholder="e.g. Food, Service, Staff, Quality"
+>
+
+<label>Select Language</label>
+
+<select id="language">
+  <option value="Marathi">Marathi</option>
+  <option value="Hindi">Hindi</option>
+  <option value="English">English</option>
+</select>
+
+<label>Describe Your Real Experience</label>
+
+<textarea
+  id="experience"
+  maxlength="1200"
+  placeholder="Write what you actually experienced..."
+></textarea>
+
+<button class="btn primary" id="generate">
+Generate AI Review
+</button>
+
+<p id="message"></p>
+
+<div id="result">
+
+<label>Your Review (Edit if needed)</label>
+
+<textarea id="reviewText"></textarea>
+
+<button class="btn secondary" id="copy">
+Copy Review
+</button>
+
+${safeLink
+  ? `<a class="google" href="${escapeHtml(safeLink)}" target="_blank" rel="noopener">Continue to Google Review</a>`
+  : `<p class="muted">Google Review link is not configured correctly. Please contact the business.</p>`
+}
+
+</div>
+
+<p class="footer">Powered by Revora AI</p>
+
 </div>
 </div>
+
+<script>
+const token = ${JSON.stringify(token)};
+
+let rating = 0;
+
+document.querySelectorAll(".star").forEach(button => {
+  button.addEventListener("click", () => {
+    rating = Number(button.dataset.rating);
+
+    document.querySelectorAll(".star").forEach(star => {
+      star.classList.toggle(
+        "active",
+        Number(star.dataset.rating) <= rating
+      );
+    });
+  });
+});
+
+document.getElementById("generate").addEventListener("click", async () => {
+
+  const experience =
+    document.getElementById("experience").value.trim();
+
+  const keywords =
+    document.getElementById("keywords").value.trim();
+
+  const language =
+    document.getElementById("language").value;
+
+  const message =
+    document.getElementById("message");
+
+  const button =
+    document.getElementById("generate");
+
+  if (!rating) {
+    message.textContent = "Please select your rating.";
+    return;
+  }
+
+  if (!experience) {
+    message.textContent = "Please describe your actual experience first.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Generating...";
+  message.textContent = "AI is preparing your review...";
+
+  try {
+
+    const response = await fetch(
+      "/r/" + encodeURIComponent(token) + "/generate",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          rating,
+          keywords,
+          language,
+          experience
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "Review generation failed."
+      );
+    }
+
+    document.getElementById("reviewText").value = data.review;
+
+    document.getElementById("result").style.display = "block";
+
+    message.textContent =
+      "Review generated. Please check and edit before posting.";
+
+  } catch (error) {
+
+    message.textContent =
+      error.message || "Something went wrong.";
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = "Generate AI Review";
+
+  }
+});
+
+document.getElementById("copy").addEventListener("click", async () => {
+
+  const reviewText =
+    document.getElementById("reviewText");
+
+  const copyButton =
+    document.getElementById("copy");
+
+  try {
+
+    await navigator.clipboard.writeText(reviewText.value);
+
+    copyButton.textContent = "Copied!";
+
+  } catch {
+
+    reviewText.select();
+
+    const copied = document.execCommand("copy");
+
+    copyButton.textContent = copied
+      ? "Copied!"
+      : "Please copy manually.";
+
+  }
+});
+</script>
+
 </body>
 </html>`;
 }
@@ -357,12 +810,17 @@ h2{margin-top:25px}
 // ============================================
 
 export default {
+
   async fetch(req, env) {
+
     if (req.method === "OPTIONS") {
-      return new Response(null, { headers: CORS });
+      return new Response(null, {
+        headers: CORS
+      });
     }
 
     const url = new URL(req.url);
+
     let path = url.pathname.replace(/\/+$/, "") || "/";
 
     if (path.startsWith("/api/api/")) {
@@ -376,7 +834,10 @@ export default {
 
     try {
 
+      // ========================================
       // HEALTH
+      // ========================================
+
       if (path === "/api/health") {
         return json({
           ok: true,
@@ -385,13 +846,122 @@ export default {
         });
       }
 
+      // ========================================
+      // PUBLIC QR AI REVIEW GENERATE
+      // MUST BE BEFORE LOGIN CHECK
+      // ========================================
+
+      if (
+        /^\/r\/[^/]+\/generate$/.test(path) &&
+        req.method === "POST"
+      ) {
+
+        const parts = path.split("/");
+        const token = parts[2];
+
+        const record = await env.DB.prepare(`
+          SELECT
+            d.business_id,
+            d.token,
+            b.name,
+            b.business_name,
+            b.category,
+            b.business_category,
+            b.agency_id
+          FROM qr_code_details d
+          JOIN businesses b ON b.id=d.business_id
+          WHERE d.token=? AND d.status='active'
+          LIMIT 1
+        `).bind(token).first();
+
+        if (!record) {
+          return json({
+            error: "QR link not found or inactive."
+          }, 404);
+        }
+
+        const input = await body(req);
+
+        const experience = String(
+          input.experience || ""
+        ).trim();
+
+        if (!experience || experience.length > 1200) {
+          return json({
+            error: "Please enter your actual experience (maximum 1200 characters)."
+          }, 400);
+        }
+
+        const rating = Number(input.rating);
+
+        if (
+          !Number.isInteger(rating) ||
+          rating < 1 ||
+          rating > 5
+        ) {
+          return json({
+            error: "Please select a valid rating."
+          }, 400);
+        }
+
+        const language = [
+          "Marathi",
+          "Hindi",
+          "English"
+        ].includes(input.language)
+          ? input.language
+          : "Marathi";
+
+        const review = await generatePublicReview(
+          env,
+          record,
+          {
+            rating,
+            language,
+            keywords: input.keywords,
+            experience
+          }
+        );
+
+        try {
+          await insertRow(env.DB, "ai_usage", {
+            id: uid(),
+            agency_id: record.agency_id,
+            business_id: record.business_id,
+            request_count: 1,
+            created_at: now()
+          });
+        } catch {}
+
+        return json({
+          ok: true,
+          review,
+          message: "Review generated. Please verify it reflects your genuine experience."
+        });
+      }
+
+      // ========================================
       // PUBLIC QR PAGE
-      if (path.startsWith("/r/") && req.method === "GET") {
+      // ========================================
+
+      if (
+        path.startsWith("/r/") &&
+        req.method === "GET"
+      ) {
+
         const token = path.split("/")[2];
 
         const record = await env.DB.prepare(`
-          SELECT d.id AS detail_id, d.qr_id, d.business_id,
-                 b.name, b.business_name, b.google_review_link
+          SELECT
+            d.id AS detail_id,
+            d.qr_id,
+            d.business_id,
+            d.token,
+            b.name,
+            b.business_name,
+            b.category,
+            b.business_category,
+            b.google_review_link
           FROM qr_code_details d
           JOIN businesses b ON b.id=d.business_id
           WHERE d.token=? AND d.status='active'
@@ -401,13 +971,20 @@ export default {
         if (!record) {
           return new Response(
             "QR link not found or inactive.",
-            { status: 404 }
+            {
+              status: 404,
+              headers: {
+                "Content-Type": "text/plain; charset=utf-8"
+              }
+            }
           );
         }
 
-        await env.DB.prepare(
-          "UPDATE qr_code_details SET scan_count=scan_count+1 WHERE id=?"
-        ).bind(record.detail_id).run();
+        await env.DB.prepare(`
+          UPDATE qr_code_details
+          SET scan_count=COALESCE(scan_count,0)+1
+          WHERE id=?
+        `).bind(record.detail_id).run();
 
         try {
           await insertRow(env.DB, "qr_scans", {
@@ -421,21 +998,27 @@ export default {
         return new Response(
           publicLanding(
             record.name || record.business_name,
-            record.google_review_link
+            record.google_review_link,
+            token
           ),
           {
             headers: {
-              "Content-Type": "text/html; charset=utf-8"
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "no-store"
             }
           }
         );
       }
 
+      // ========================================
       // SUPER ADMIN BOOTSTRAP
+      // ========================================
+
       if (
         path === "/api/auth/bootstrap" &&
         req.method === "POST"
       ) {
+
         const b = await body(req);
 
         if (
@@ -458,7 +1041,9 @@ export default {
         }
 
         if (
-          !b.name || !b.email || !b.password ||
+          !b.name ||
+          !b.email ||
+          !b.password ||
           String(b.password).length < 8
         ) {
           return json({
@@ -488,14 +1073,21 @@ export default {
         });
       }
 
+      // ========================================
       // LOGIN
+      // ========================================
+
       if (
         path === "/api/auth/login" &&
         req.method === "POST"
       ) {
+
         const b = await body(req);
+
         const email = String(b.email || "")
-          .trim().toLowerCase();
+          .trim()
+          .toLowerCase();
+
         const password = String(b.password || "");
 
         const admin = await env.DB.prepare(
@@ -506,6 +1098,7 @@ export default {
           admin &&
           await checkPassword(password, admin.password_hash)
         ) {
+
           const token = await createSession(env, {
             super_admin_id: admin.id,
             role: "super_admin"
@@ -528,6 +1121,7 @@ export default {
           user &&
           await checkPassword(password, user.password_hash)
         ) {
+
           const agency = await env.DB.prepare(
             "SELECT status FROM agencies WHERE id=?"
           ).bind(user.agency_id).first();
@@ -559,6 +1153,10 @@ export default {
         }, 401);
       }
 
+      // ========================================
+      // AUTHENTICATED SESSION
+      // ========================================
+
       const session = await getSession(req, env);
 
       if (path.startsWith("/api/") && !session) {
@@ -570,7 +1168,10 @@ export default {
       const isSuper = session?.role === "super_admin";
       const agencyId = session?.agency_id;
 
+      // ========================================
       // AUTH ME
+      // ========================================
+
       if (
         path === "/api/auth/me" &&
         req.method === "GET"
@@ -586,11 +1187,15 @@ export default {
         });
       }
 
+      // ========================================
       // LOGOUT
+      // ========================================
+
       if (
         path === "/api/auth/logout" &&
         req.method === "POST"
       ) {
+
         await env.DB.prepare(
           "DELETE FROM sessions WHERE token_hash=?"
         ).bind(await sha256(session.token)).run();
@@ -598,15 +1203,22 @@ export default {
         return json({ ok: true });
       }
 
+      // ========================================
       // DASHBOARD
+      // ========================================
+
       if (
         path === "/api/dashboard" &&
         req.method === "GET"
       ) {
+
         const count = async table => {
+
           const allowed = [
-            "businesses", "review_drafts",
-            "qr_codes", "agencies"
+            "businesses",
+            "review_drafts",
+            "qr_codes",
+            "agencies"
           ];
 
           if (!allowed.includes(table)) {
@@ -624,20 +1236,33 @@ export default {
           ).bind(agencyId).first()).n;
         };
 
-        const [businesses, reviews, qr, ai, agencies] =
-          await Promise.all([
-            count("businesses"),
-            count("review_drafts"),
-            count("qr_codes"),
-            isSuper
-              ? env.DB.prepare(
-                  "SELECT COALESCE(SUM(request_count),0) AS n FROM ai_usage"
-                ).first().then(x => x.n)
-              : env.DB.prepare(
-                  "SELECT COALESCE(SUM(request_count),0) AS n FROM ai_usage WHERE agency_id=?"
-                ).bind(agencyId).first().then(x => x.n),
-            isSuper ? count("agencies") : Promise.resolve(0)
-          ]);
+        const [
+          businesses,
+          reviews,
+          qr,
+          ai,
+          agencies
+        ] = await Promise.all([
+
+          count("businesses"),
+
+          count("review_drafts"),
+
+          count("qr_codes"),
+
+          isSuper
+            ? env.DB.prepare(
+                "SELECT COALESCE(SUM(request_count),0) AS n FROM ai_usage"
+              ).first().then(x => x.n)
+            : env.DB.prepare(
+                "SELECT COALESCE(SUM(request_count),0) AS n FROM ai_usage WHERE agency_id=?"
+              ).bind(agencyId).first().then(x => x.n),
+
+          isSuper
+            ? count("agencies")
+            : Promise.resolve(0)
+
+        ]);
 
         return json({
           businesses,
@@ -648,11 +1273,15 @@ export default {
         });
       }
 
+      // ========================================
       // AGENCIES GET
+      // ========================================
+
       if (
         path === "/api/agencies" &&
         req.method === "GET"
       ) {
+
         if (!isSuper) {
           return json({
             error: "Super Admin only."
@@ -668,12 +1297,15 @@ export default {
         });
       }
 
+      // ========================================
       // AGENCIES CREATE
-      // users.id is INTEGER AUTOINCREMENT
+      // ========================================
+
       if (
         path === "/api/agencies" &&
         req.method === "POST"
       ) {
+
         if (!isSuper) {
           return json({
             error: "Super Admin only."
@@ -683,8 +1315,11 @@ export default {
         const b = await body(req);
 
         if (
-          !b.name || !b.email || !b.admin_name ||
-          !b.password || String(b.password).length < 8
+          !b.name ||
+          !b.email ||
+          !b.admin_name ||
+          !b.password ||
+          String(b.password).length < 8
         ) {
           return json({
             error: "Agency name, admin name, email and password (8+ chars) are required."
@@ -692,18 +1327,26 @@ export default {
         }
 
         const id = uid();
-        const email = String(b.email).trim().toLowerCase();
+
+        const email = String(b.email)
+          .trim()
+          .toLowerCase();
+
         const passwordHash = await makePasswordHash(b.password);
 
         await env.DB.batch([
+
           env.DB.prepare(`
             INSERT INTO agencies
               (id,name,email,status,plan,created_at)
             VALUES (?, ?, ?, 'active', 'free', ?)
-          `).bind(id, String(b.name).trim(), email, now()),
+          `).bind(
+            id,
+            String(b.name).trim(),
+            email,
+            now()
+          ),
 
-          // Do not send users.id.
-          // SQLite INTEGER AUTOINCREMENT creates it.
           env.DB.prepare(`
             INSERT INTO users
               (agency_id,name,email,password_hash,role,created_at)
@@ -715,6 +1358,7 @@ export default {
             passwordHash,
             now()
           )
+
         ]);
 
         return json({
@@ -723,11 +1367,15 @@ export default {
         });
       }
 
+      // ========================================
       // BUSINESSES GET
+      // ========================================
+
       if (
         path === "/api/businesses" &&
         req.method === "GET"
       ) {
+
         const result = isSuper
           ? await env.DB.prepare(
               "SELECT * FROM businesses ORDER BY created_at DESC"
@@ -742,13 +1390,14 @@ export default {
       }
 
       // ========================================
-      // BUSINESS SAVE - INTEGER ID FIXED
+      // BUSINESS SAVE
       // ========================================
 
       if (
         path === "/api/businesses" &&
         req.method === "POST"
       ) {
+
         const b = await body(req);
 
         const businessName = String(
@@ -811,6 +1460,7 @@ export default {
         let ownerUserId;
 
         if (isSuper) {
+
           const agencyUser = await env.DB.prepare(
             "SELECT id FROM users WHERE agency_id=? ORDER BY id LIMIT 1"
           ).bind(ownerAgency).first();
@@ -822,8 +1472,11 @@ export default {
           }
 
           ownerUserId = Number(agencyUser.id);
+
         } else {
+
           ownerUserId = Number(session.user_id);
+
         }
 
         if (!Number.isSafeInteger(ownerUserId)) {
@@ -836,7 +1489,6 @@ export default {
           env.DB,
           "businesses",
           {
-            // No id here. AUTOINCREMENT creates it.
             user_id: ownerUserId,
             business_name: businessName,
             business_category: businessCategory,
@@ -875,6 +1527,7 @@ export default {
         path === "/api/qr" &&
         req.method === "GET"
       ) {
+
         const result = isSuper
           ? await env.DB.prepare(`
               SELECT q.*, b.name AS business_name,
@@ -901,12 +1554,17 @@ export default {
         });
       }
 
+      // ========================================
       // QR CREATE
+      // ========================================
+
       if (
         path === "/api/qr" &&
         req.method === "POST"
       ) {
+
         const b = await body(req);
+
         const ownerAgency = isSuper
           ? String(b.agency_id || "")
           : String(agencyId || "");
@@ -930,10 +1588,14 @@ export default {
         }
 
         const qrId = uid();
+
         const token = uid().replace(/-/g, "");
-        const landingUrl = `${url.origin}/r/${token}`;
+
+        const landingUrl =
+          `${url.origin}/r/${token}`;
 
         await env.DB.batch([
+
           env.DB.prepare(`
             INSERT INTO qr_codes
               (id,agency_id,business_id,created_at)
@@ -959,6 +1621,7 @@ export default {
             landingUrl,
             now()
           )
+
         ]);
 
         return json({
@@ -978,6 +1641,7 @@ export default {
         path === "/api/ai/generate" &&
         req.method === "POST"
       ) {
+
         const b = await body(req);
 
         const ownerAgency = isSuper
@@ -1082,11 +1746,15 @@ export default {
         });
       }
 
+      // ========================================
       // REVIEWS GET
+      // ========================================
+
       if (
         path === "/api/reviews" &&
         req.method === "GET"
       ) {
+
         const result = isSuper
           ? await env.DB.prepare(`
               SELECT r.*, b.name AS business_name
@@ -1107,11 +1775,15 @@ export default {
         });
       }
 
+      // ========================================
       // USERS GET
+      // ========================================
+
       if (
         path === "/api/users" &&
         req.method === "GET"
       ) {
+
         const result = isSuper
           ? await env.DB.prepare(`
               SELECT id,agency_id,name,email,role,created_at
@@ -1128,11 +1800,15 @@ export default {
         });
       }
 
+      // ========================================
       // PLANS GET
+      // ========================================
+
       if (
         path === "/api/plans" &&
         req.method === "GET"
       ) {
+
         const result = await env.DB.prepare(
           "SELECT * FROM plans ORDER BY price"
         ).all();
@@ -1142,11 +1818,15 @@ export default {
         });
       }
 
+      // ========================================
       // PLANS CREATE
+      // ========================================
+
       if (
         path === "/api/plans" &&
         req.method === "POST"
       ) {
+
         if (!isSuper) {
           return json({
             error: "Super Admin only."
@@ -1173,11 +1853,15 @@ export default {
         });
       }
 
+      // ========================================
       // SUBSCRIPTIONS GET
+      // ========================================
+
       if (
         path === "/api/subscriptions" &&
         req.method === "GET"
       ) {
+
         const result = isSuper
           ? await env.DB.prepare(`
               SELECT s.*, a.name AS agency_name
@@ -1196,11 +1880,15 @@ export default {
         });
       }
 
+      // ========================================
       // SUBSCRIPTIONS CREATE
+      // ========================================
+
       if (
         path === "/api/subscriptions" &&
         req.method === "POST"
       ) {
+
         if (!isSuper) {
           return json({
             error: "Super Admin only."
@@ -1208,6 +1896,7 @@ export default {
         }
 
         const b = await body(req);
+
         const id = uid();
 
         await insertRow(env.DB, "subscriptions", {
@@ -1225,11 +1914,15 @@ export default {
         });
       }
 
+      // ========================================
       // AI USAGE GET
+      // ========================================
+
       if (
         path === "/api/ai-usage" &&
         req.method === "GET"
       ) {
+
         const result = isSuper
           ? await env.DB.prepare(`
               SELECT * FROM ai_usage
@@ -1246,13 +1939,19 @@ export default {
         });
       }
 
+      // ========================================
       // SETTINGS GET
+      // ========================================
+
       if (
         path === "/api/settings" &&
         req.method === "GET"
       ) {
+
         if (!agencyId) {
-          return json({ settings: {} });
+          return json({
+            settings: {}
+          });
         }
 
         const settings = await env.DB.prepare(
@@ -1264,11 +1963,15 @@ export default {
         });
       }
 
+      // ========================================
       // SETTINGS SAVE
+      // ========================================
+
       if (
         path === "/api/settings" &&
         req.method === "POST"
       ) {
+
         if (!agencyId) {
           return json({
             error: "Agency not found."
@@ -1282,6 +1985,7 @@ export default {
         ).bind(agencyId).first();
 
         if (old) {
+
           await env.DB.prepare(`
             UPDATE agency_settings
             SET phone=?,logo_url=?,address=?,updated_at=?
@@ -1293,7 +1997,9 @@ export default {
             now(),
             agencyId
           ).run();
+
         } else {
+
           await insertRow(env.DB, "agency_settings", {
             id: uid(),
             agency_id: agencyId,
@@ -1303,21 +2009,29 @@ export default {
             created_at: now(),
             updated_at: now()
           });
+
         }
 
-        return json({ ok: true });
+        return json({
+          ok: true
+        });
       }
 
+      // ========================================
       // UNKNOWN ROUTE
+      // ========================================
+
       return json({
         error: "API route not found.",
         path
       }, 404);
 
     } catch (error) {
+
       return json({
         error: error?.message || "Internal server error."
       }, 500);
+
     }
   }
 };
