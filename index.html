@@ -56,6 +56,10 @@ label{font-size:13px;font-weight:600}
 .keyword-actions{display:flex;gap:6px;flex-shrink:0}
 .keyword-actions button{width:auto}
 button.danger{background:#fee2e2;color:#b91c1c;border:0;padding:10px;border-radius:8px}
+.seo-dashboard-card{cursor:pointer;transition:transform .2s,box-shadow .2s;border:1px solid #e0e7ff}
+.seo-dashboard-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px #4338ca20}
+.seo-card-icon{font-size:28px;margin-bottom:10px}
+.seo-card-link{color:#4338ca;font-weight:bold;margin-top:12px}
 @media(max-width:760px){
 .app{display:block}
 .sidebar{width:100%;padding:12px}
@@ -94,7 +98,7 @@ button.danger{background:#fee2e2;color:#b91c1c;border:0;padding:10px;border-radi
 <button onclick="openPage('ai',this,'AI Uses')">✦ AI Uses</button>
 <button onclick="openPage('business',this,'Business')">▣ Business</button>
 <button onclick="openPage('qr',this,'QR Generator')">▧ QR Generator</button>
-<button onclick="openPage('keywords',this,'SEO Keywords & AI')">✦ SEO Keywords</button>
+<button id="keywordsNav" onclick="openPage('keywords',this,'SEO Keywords & AI')">✦ SEO Keywords</button>
 <button onclick="openPage('plans',this,'Plans')">◇ Plans</button>
 <button onclick="openPage('reviews',this,'Reviews')">☆ Reviews</button>
 <button onclick="openPage('subscription',this,'Subscription')">▤ Subscription</button>
@@ -116,6 +120,7 @@ button.danger{background:#fee2e2;color:#b91c1c;border:0;padding:10px;border-radi
 
 <section id="overview" class="page active">
 <h2>Dashboard Overview</h2>
+
 <div class="grid">
 <div class="card">Businesses<div class="stat" id="statBusinesses">0</div></div>
 <div class="card">AI Uses<div class="stat" id="statAI">0</div></div>
@@ -123,7 +128,17 @@ button.danger{background:#fee2e2;color:#b91c1c;border:0;padding:10px;border-radi
 <div class="card">QR Codes<div class="stat" id="statQR">0</div></div>
 <div class="card" id="agencyCard">Agencies<div class="stat" id="statAgencies">0</div></div>
 <div class="card" id="revenueCard">Revenue<div class="stat" id="statRevenue">₹0</div></div>
+
+<!-- NEW SEO KEYWORDS DASHBOARD CARD -->
+<div class="card seo-dashboard-card" onclick="openKeywordsPage()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openKeywordsPage()}">
+<div class="seo-card-icon">🔍</div>
+<h3>SEO Keywords</h3>
+<p class="small">Manage business keywords and AI suggestions.</p>
+<div class="seo-card-link">Manage Keywords →</div>
 </div>
+
+</div>
+
 <button class="secondary" onclick="loadDashboard()">Refresh Dashboard</button>
 </section>
 
@@ -467,6 +482,14 @@ function openPage(id,button,title){
  if(id==="reviews")loadReviews();
  if(id==="subscription")loadSubscriptions();
  if(id==="users")loadUsers();
+}
+
+/* NEW: OPEN SEO KEYWORDS FROM DASHBOARD CARD */
+function openKeywordsPage(){
+ const button=document.getElementById("keywordsNav");
+ if(button){
+  openPage("keywords",button,"SEO Keywords & AI");
+ }
 }
 
 function escapeHTML(value){
