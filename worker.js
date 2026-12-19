@@ -1,10 +1,10 @@
 
- // ============================================
- // REVORA AI - CLOUDFLARE WORKER
- // Professional Google Review QR Landing Page
- // Bindings: DB
- // Secrets: GEMINI_API_KEY, BOOTSTRAP_SECRET
- // ============================================
+// ============================================
+// REVORA AI - CLOUDFLARE WORKER
+// Professional Google Review QR Landing Page
+// Bindings: DB
+// Secrets: GEMINI_API_KEY, BOOTSTRAP_SECRET
+// ============================================
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -1534,19 +1534,22 @@ export default {
         });
       }
 
+      // ========================================
       // REVIEWS GET
+      // ========================================
+
       if (path === "/api/reviews" && req.method === "GET") {
         const result = isSuper
           ? await env.DB.prepare(`
               SELECT r.*, b.name AS business_name
               FROM review_drafts r
-              JOIN businesses b ON b.id=r.business_id
+              LEFT JOIN businesses b ON b.id=r.business_id
               ORDER BY r.created_at DESC LIMIT 300
             `).all()
           : await env.DB.prepare(`
               SELECT r.*, b.name AS business_name
               FROM review_drafts r
-              JOIN businesses b ON b.id=r.business_id
+              LEFT JOIN businesses b ON b.id=r.business_id
               WHERE r.agency_id=?
               ORDER BY r.created_at DESC LIMIT 300
             `).bind(agencyId).all();
@@ -1599,41 +1602,86 @@ export default {
         return json({ ok: true, id });
       }
 
-      // SUBSCRIPTIONS GET
+      // ========================================
+      // SUBSCRIPTIONS GET - UPDATED
+      // ========================================
+
       if (path === "/api/subscriptions" && req.method === "GET") {
         const result = isSuper
           ? await env.DB.prepare(`
               SELECT s.*, a.name AS agency_name
               FROM subscriptions s
-              JOIN agencies a ON a.id=s.agency_id
+              LEFT JOIN agencies a ON a.id=s.agency_id
               ORDER BY s.start_date DESC
             `).all()
           : await env.DB.prepare(`
-              SELECT * FROM subscriptions
+              SELECT *
+              FROM subscriptions
               WHERE agency_id=?
               ORDER BY start_date DESC
             `).bind(agencyId).all();
 
-        return json({ subscriptions: result.results || [] });
+        return json({
+          subscriptions: result.results || []
+        });
       }
 
-      // SUBSCRIPTIONS CREATE
+      // ========================================
+      // SUBSCRIPTIONS CREATE - UPDATED
+      // ========================================
+
       if (path === "/api/subscriptions" && req.method === "POST") {
-        if (!isSuper) return json({ error: "Super Admin only." }, 403);
+        if (!isSuper) {
+          return json({ error: "Super Admin only." }, 403);
+        }
 
         const b = await body(req);
+
+        const ownerAgency = String(b.agency_id || "").trim();
+        const planName = String(
+          b.plan_name || b.plan || "free"
+        ).trim();
+
+        if (!ownerAgency) {
+          return json({ error: "Agency ID is required." }, 400);
+        }
+
+        const agency = await env.DB.prepare(
+          "SELECT id FROM agencies WHERE id=?"
+        ).bind(ownerAgency).first();
+
+        if (!agency) {
+          return json({ error: "Agency not found." }, 404);
+        }
+
+        const agencyUser = await env.DB.prepare(
+          "SELECT id FROM users WHERE agency_id=? ORDER BY id LIMIT 1"
+        ).bind(ownerAgency).first();
+
+        if (!agencyUser) {
+          return json({
+            error: "No user found for this agency."
+          }, 400);
+        }
+
         const id = uid();
 
         await insertRow(env.DB, "subscriptions", {
           id,
-          agency_id: b.agency_id,
-          plan: b.plan || "free",
+          user_id: agencyUser.id,
+          agency_id: ownerAgency,
+          plan_name: planName,
           status: b.status || "active",
           start_date: b.start_date || now(),
-          end_date: b.end_date || null
+          end_date: b.end_date || null,
+          created_at: now()
         });
 
-        return json({ ok: true, id });
+        return json({
+          ok: true,
+          id,
+          message: "Subscription created successfully."
+        });
       }
 
       // AI USAGE GET
@@ -1708,7 +1756,6 @@ export default {
       }, 404);
 
     } catch (error) {
-      // Keep detailed error in Cloudflare Worker Logs.
       console.error("REVORA WORKER ERROR:", error);
 
       return json({
