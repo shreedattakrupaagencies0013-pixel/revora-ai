@@ -1,0 +1,6 @@
+.git
+.wrangler
+wrangler.jsonc
+worker.js
+schema.sql
+*.map
