@@ -251,11 +251,9 @@ async function generateGeminiText(env, prompt) {
     );
   }
 
-    const models = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.8-flash"
-];
- 
+  const models = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash"
   ];
 
   let lastError = "AI service is temporarily unavailable.";
