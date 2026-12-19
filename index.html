@@ -42,12 +42,12 @@ th,td{padding:12px;border-bottom:1px solid #eee;text-align:left;font-size:13px;o
 h2{margin-top:0}
 label{font-size:13px;font-weight:600}
 @media(max-width:760px){
- .app{display:block}
- .sidebar{width:100%;padding:12px}
- .brand{margin:0 0 8px}
- .nav{display:flex;overflow-x:auto;gap:5px}
- .nav button{white-space:nowrap;width:auto}
- .content{padding:14px}
+.app{display:block}
+.sidebar{width:100%;padding:12px}
+.brand{margin:0 0 8px}
+.nav{display:flex;overflow-x:auto;gap:5px}
+.nav button{white-space:nowrap;width:auto}
+.content{padding:14px}
 }
 </style>
 </head>
@@ -67,7 +67,6 @@ label{font-size:13px;font-weight:600}
 <button class="primary" onclick="login()">Login</button>
 <p id="loginMessage" class="message"></p>
 <p class="small"><a href="#" onclick="showReset();return false">Forgot Password? Reset Here</a></p>
-<p class="small">First time setup? <a href="#" onclick="showSetup();return false">Create Super Admin</a></p>
 </div>
 
 <div id="resetForm" class="hidden">
@@ -81,17 +80,6 @@ label{font-size:13px;font-weight:600}
 <input id="resetPassword" type="password" placeholder="Minimum 12 characters" minlength="12" autocomplete="new-password">
 <button class="primary" onclick="resetAdminPassword()">Reset Password</button>
 <p id="resetMessage" class="message"></p>
-<button class="secondary" onclick="showLogin()">Back to Login</button>
-</div>
-
-<div id="setupForm" class="hidden">
-<h2>Super Admin Setup</h2>
-<input id="setupSecret" type="password" placeholder="Bootstrap Secret">
-<input id="setupName" placeholder="Admin Name">
-<input id="setupEmail" type="email" placeholder="Admin Email">
-<input id="setupPassword" type="password" placeholder="Password (minimum 12 characters)">
-<button class="primary" onclick="setupAdmin()">Create Super Admin</button>
-<p id="setupMessage" class="message"></p>
 <button class="secondary" onclick="showLogin()">Back to Login</button>
 </div>
 </div>
@@ -122,7 +110,6 @@ label{font-size:13px;font-weight:600}
 </div>
 <button class="secondary" onclick="logout()">Logout</button>
 </header>
-
 <div class="content">
 
 <section id="overview" class="page active">
@@ -137,7 +124,6 @@ label{font-size:13px;font-weight:600}
 <button class="secondary" onclick="loadDashboard()">Refresh Dashboard</button>
 </section>
 
-<!-- AGENCIES -->
 <section id="agencies" class="page">
 <h2>Agency Management</h2>
 <div class="card">
@@ -151,7 +137,6 @@ label{font-size:13px;font-weight:600}
 <label>Admin Password</label>
 <input id="agencyPassword" type="password" placeholder="Minimum 12 characters" minlength="12">
 <button class="primary" onclick="addAgency()">Create Agency</button>
-<p class="small">Agency ID सिस्टम आपोआप तयार करेल. तो येथे दाखवला जाणार नाही.</p>
 <p id="agencyMessage" class="message"></p>
 </div>
 <div class="card">
@@ -161,7 +146,6 @@ label{font-size:13px;font-weight:600}
 </div>
 </section>
 
-<!-- AI USES -->
 <section id="ai" class="page">
 <h2>AI Uses</h2>
 <div class="card">
@@ -170,7 +154,6 @@ label{font-size:13px;font-weight:600}
 </div>
 </section>
 
-<!-- BUSINESS -->
 <section id="business" class="page">
 <h2>Business Management</h2>
 <div class="card">
@@ -185,9 +168,7 @@ label{font-size:13px;font-weight:600}
 <input id="businessContact" placeholder="Contact Number">
 <div id="businessAgencyWrap" class="hidden">
 <label>Select Agency</label>
-<select id="businessAgency">
-<option value="">Select Agency</option>
-</select>
+<select id="businessAgency"><option value="">Select Agency</option></select>
 </div>
 <button class="primary" onclick="addBusiness()">Save Business</button>
 <p id="businessMessage" class="message"></p>
@@ -199,7 +180,6 @@ label{font-size:13px;font-weight:600}
 </div>
 </section>
 
-<!-- PLANS -->
 <section id="plans" class="page">
 <h2>Plans Management</h2>
 <div class="card" id="addPlanCard">
@@ -217,7 +197,6 @@ label{font-size:13px;font-weight:600}
 </div>
 </section>
 
-<!-- REVIEWS -->
 <section id="reviews" class="page">
 <h2>Reviews</h2>
 <div class="card">
@@ -226,7 +205,6 @@ label{font-size:13px;font-weight:600}
 </div>
 </section>
 
-<!-- SUBSCRIPTION -->
 <section id="subscription" class="page">
 <h2>Subscription</h2>
 <div class="card">
@@ -235,7 +213,6 @@ label{font-size:13px;font-weight:600}
 </div>
 </section>
 
-<!-- SETTINGS -->
 <section id="settings" class="page">
 <h2>User Settings</h2>
 <div class="card">
@@ -245,7 +222,6 @@ label{font-size:13px;font-weight:600}
 </div>
 </section>
 
-<!-- USERS -->
 <section id="users" class="page">
 <h2>Users</h2>
 <div class="card">
@@ -254,12 +230,11 @@ label{font-size:13px;font-weight:600}
 </div>
 </section>
 
-<!-- SQLITE -->
 <section id="sqlite" class="page">
 <h2>SQLite Sequence</h2>
 <div class="card">
 <p>Database table and record sequence information.</p>
-<p class="small">This feature requires a dedicated database inspection API. It is not exposed by the current Worker backend.</p>
+<p class="small">This feature requires a dedicated database inspection API.</p>
 </div>
 </section>
 
@@ -285,32 +260,30 @@ async function api(path,options={}){
   ...(options.headers||{})
  };
  if(token)headers.Authorization="Bearer "+token;
- const response=await fetch(API+path,{...options,headers});
+ let response;
+ try{
+  response=await fetch(API+path,{...options,headers});
+ }catch(e){
+  throw new Error("Network error. Please check Worker URL and internet connection.");
+ }
  let data={};
  try{data=await response.json()}catch(e){}
- if(!response.ok)throw new Error(data.error||"Request failed");
+ if(!response.ok)throw new Error(data.error||data.message||("Request failed: "+response.status));
  return data;
 }
 
 function showReset(){
- loginForm.classList.add("hidden");
- setupForm.classList.add("hidden");
- resetForm.classList.remove("hidden");
-}
-function showSetup(){
- loginForm.classList.add("hidden");
- resetForm.classList.add("hidden");
- setupForm.classList.remove("hidden");
+ document.getElementById("loginForm").classList.add("hidden");
+ document.getElementById("resetForm").classList.remove("hidden");
 }
 function showLogin(){
- setupForm.classList.add("hidden");
- resetForm.classList.add("hidden");
- loginForm.classList.remove("hidden");
+ document.getElementById("resetForm").classList.add("hidden");
+ document.getElementById("loginForm").classList.remove("hidden");
 }
 
 async function resetAdminPassword(){
  const message=document.getElementById("resetMessage");
- const secret=document.getElementById("resetSecret").value;
+ const secret=document.getElementById("resetSecret").value.trim();
  const email=document.getElementById("resetEmail").value.trim();
  const password=document.getElementById("resetPassword").value;
  if(!secret||!email||password.length<12){
@@ -320,38 +293,14 @@ async function resetAdminPassword(){
  }
  message.textContent="Resetting password...";
  try{
-  const response=await fetch(API+"/auth/reset-super-admin-password",{
+  const data=await api("/auth/reset-admin",{
    method:"POST",
-   headers:{"Content-Type":"application/json"},
    body:JSON.stringify({secret,email,password})
   });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Password reset failed.");
   message.className="message success";
-  message.textContent="Password Reset Successful! Please Login.";
+  message.textContent=data.message||"Password Reset Successful! Please Login.";
   document.getElementById("resetSecret").value="";
   document.getElementById("resetPassword").value="";
- }catch(error){
-  message.className="message";
-  message.textContent=error.message;
- }
-}
-
-async function setupAdmin(){
- const message=document.getElementById("setupMessage");
- message.textContent="Creating account...";
- try{
-  const data=await api("/auth/bootstrap",{
-   method:"POST",
-   body:JSON.stringify({
-    secret:document.getElementById("setupSecret").value,
-    name:document.getElementById("setupName").value,
-    email:document.getElementById("setupEmail").value,
-    password:document.getElementById("setupPassword").value
-   })
-  });
-  message.className="message success";
-  message.textContent=data.message||"Super Admin created.";
  }catch(e){
   message.className="message";
   message.textContent=e.message;
@@ -362,17 +311,22 @@ async function login(){
  const message=document.getElementById("loginMessage");
  const email=document.getElementById("loginEmail").value.trim();
  const password=document.getElementById("loginPassword").value;
- if(!email||!password){message.textContent="Email and password required.";return}
+ if(!email||!password){
+  message.textContent="Email and password required.";
+  return;
+ }
  message.textContent="Logging in...";
  try{
   const data=await api("/auth/login",{
    method:"POST",
    body:JSON.stringify({email,password})
   });
+  if(!data.token||!data.user)throw new Error("Invalid login response from server.");
   token=data.token;
   currentUser=data.user;
   localStorage.setItem("revoraToken",token);
   localStorage.setItem("revoraUser",JSON.stringify(currentUser));
+  message.textContent="";
   showDashboard();
  }catch(e){
   message.className="message";
@@ -380,10 +334,15 @@ async function login(){
  }
 }
 
+async function setupAdmin(){
+ const message=document.getElementById("setupMessage");
+ message.textContent="Setup is disabled. Use your existing Super Admin account.";
+}
+
 function showDashboard(){
  document.getElementById("loginScreen").classList.add("hidden");
  document.getElementById("dashboard").classList.remove("hidden");
- document.getElementById("roleText").textContent=currentUser?currentUser.role.replace("_"," ").toUpperCase():"Admin";
+ document.getElementById("roleText").textContent=currentUser?String(currentUser.role||"Admin").replace("_"," ").toUpperCase():"Admin";
  document.getElementById("accountInfo").textContent=currentUser?currentUser.name+" | "+currentUser.email:"";
  const isSuper=currentUser&&currentUser.role==="super_admin";
  document.getElementById("agencyCard").classList.toggle("hidden",!isSuper);
@@ -424,7 +383,7 @@ function openPage(id,button,title){
 
 function escapeHTML(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
 
@@ -452,8 +411,6 @@ async function loadDashboard(){
  }catch(e){console.error(e)}
 }
 
-/* AGENCY MANAGEMENT */
-
 async function loadAgencies(){
  const box=document.getElementById("agencyList");
  box.textContent="Loading...";
@@ -465,14 +422,10 @@ async function loadAgencies(){
    agencyCache.map(a=>[a.name,a.email,a.status,a.created_at])
   );
   const select=document.getElementById("businessAgency");
-  if(select){
-   select.innerHTML='<option value="">Select Agency</option>'+
-    agencyCache.map(a=>'<option value="'+escapeHTML(a.id)+'">'+escapeHTML(a.name)+'</option>').join("");
-  }
+  select.innerHTML='<option value="">Select Agency</option>'+
+   agencyCache.map(a=>'<option value="'+escapeHTML(a.id)+'">'+escapeHTML(a.name)+'</option>').join("");
   document.getElementById("statAgencies").textContent=agencyCache.length;
- }catch(e){
-  showError("agencyList",e);
- }
+ }catch(e){showError("agencyList",e)}
 }
 
 async function addAgency(){
@@ -486,24 +439,15 @@ async function addAgency(){
   msg.textContent="Please fill all fields. Password must be at least 12 characters.";
   return;
  }
- msg.className="message";
  msg.textContent="Creating agency...";
  try{
   const d=await api("/agencies",{
    method:"POST",
-   body:JSON.stringify({
-    name:name,
-    email:email,
-    admin_name:adminName,
-    password:password
-   })
+   body:JSON.stringify({name,email,admin_name:adminName,password})
   });
   msg.className="message success";
   msg.textContent=d.message||"Agency created successfully.";
-  document.getElementById("agencyName").value="";
-  document.getElementById("agencyAdminName").value="";
-  document.getElementById("agencyEmail").value="";
-  document.getElementById("agencyPassword").value="";
+  ["agencyName","agencyAdminName","agencyEmail","agencyPassword"].forEach(id=>document.getElementById(id).value="");
   await loadAgencies();
   await loadDashboard();
  }catch(e){
@@ -511,8 +455,6 @@ async function addAgency(){
   msg.textContent=e.message;
  }
 }
-
-/* BUSINESS */
 
 async function loadBusinesses(){
  const box=document.getElementById("businessList");
@@ -529,7 +471,7 @@ async function loadBusinesses(){
 async function addBusiness(){
  const msg=document.getElementById("businessMessage");
  try{
-  const body={
+  const data={
    name:document.getElementById("businessName").value.trim(),
    google_review_link:document.getElementById("businessLink").value.trim(),
    category:document.getElementById("businessCategory").value.trim(),
@@ -538,44 +480,33 @@ async function addBusiness(){
   if(currentUser.role==="super_admin"){
    const selectedAgency=document.getElementById("businessAgency").value;
    if(!selectedAgency){
-    msg.className="message";
     msg.textContent="Please select an Agency.";
     return;
    }
-   body.agency_id=selectedAgency;
+   data.agency_id=selectedAgency;
   }
   const d=await api("/businesses",{
    method:"POST",
-   body:JSON.stringify(body)
+   body:JSON.stringify(data)
   });
   msg.className="message success";
   msg.textContent=d.message||"Business saved.";
-  document.getElementById("businessName").value="";
-  document.getElementById("businessLink").value="";
-  document.getElementById("businessCategory").value="";
-  document.getElementById("businessContact").value="";
-  loadBusinesses();
+  ["businessName","businessLink","businessCategory","businessContact"].forEach(id=>document.getElementById(id).value="");
+  await loadBusinesses();
  }catch(e){
   msg.className="message";
   msg.textContent=e.message;
  }
 }
 
-/* AI USAGE */
-
 async function loadAI(){
  const box=document.getElementById("aiResult");
  box.textContent="Loading...";
  try{
   const d=await api("/ai-usage");
-  box.innerHTML=table(
-   ["Agency","AI Uses"],
-   (d.usage||[]).map(x=>[x.agency_name||"Agency",x.total||0])
-  );
+  box.innerHTML=table(["Agency","AI Uses"],(d.usage||[]).map(x=>[x.agency_name||"Agency",x.total||0]));
  }catch(e){showError("aiResult",e)}
 }
-
-/* PLANS */
 
 async function loadPlans(){
  const box=document.getElementById("plansList");
@@ -603,14 +534,12 @@ async function addPlan(){
   });
   msg.className="message success";
   msg.textContent=d.message||"Plan created.";
-  loadPlans();
+  await loadPlans();
  }catch(e){
   msg.className="message";
   msg.textContent=e.message;
  }
 }
-
-/* REVIEWS */
 
 async function loadReviews(){
  const box=document.getElementById("reviewsList");
@@ -624,8 +553,6 @@ async function loadReviews(){
  }catch(e){showError("reviewsList",e)}
 }
 
-/* SUBSCRIPTIONS */
-
 async function loadSubscriptions(){
  const box=document.getElementById("subscriptionList");
  box.textContent="Loading...";
@@ -637,8 +564,6 @@ async function loadSubscriptions(){
   );
  }catch(e){showError("subscriptionList",e)}
 }
-
-/* USERS */
 
 async function loadUsers(){
  const box=document.getElementById("usersList");
@@ -652,18 +577,21 @@ async function loadUsers(){
  }catch(e){showError("usersList",e)}
 }
 
-/* SESSION CHECK */
-
-if(token&&currentUser){
- api("/auth/me")
- .then(()=>showDashboard())
- .catch(()=>{
-  localStorage.removeItem("revoraToken");
-  localStorage.removeItem("revoraUser");
+async function checkSession(){
+ if(!token||!currentUser)return;
+ try{
+  const d=await api("/auth/me");
+  if(d.user)currentUser=d.user;
+  localStorage.setItem("revoraUser",JSON.stringify(currentUser));
+  showDashboard();
+ }catch(e){
   token="";
   currentUser=null;
- });
+  localStorage.removeItem("revoraToken");
+  localStorage.removeItem("revoraUser");
+ }
 }
+checkSession();
 </script>
 </body>
 </html>
