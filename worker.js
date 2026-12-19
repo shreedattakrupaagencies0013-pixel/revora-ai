@@ -1,10 +1,10 @@
 
-// ============================================
-// REVORA AI - CLOUDFLARE WORKER
-// Professional Google Review QR Landing Page
-// Bindings: DB
-// Secrets: OPENAI_API_KEY, BOOTSTRAP_SECRET
-// ============================================
+ // ============================================
+ // REVORA AI - CLOUDFLARE WORKER
+ // Professional Google Review QR Landing Page
+ // Bindings: DB
+ // Secrets: GEMINI_API_KEY, BOOTSTRAP_SECRET
+ // ============================================
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -261,16 +261,68 @@ async function logActivity(
 }
 
 // ============================================
+// GEMINI AI HELPER
+// ============================================
+
+async function generateGeminiText(env, prompt) {
+  if (!env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY secret is missing in Cloudflare.");
+  }
+
+  const model = "gemini-3.8-flash";
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": env.GEMINI_API_KEY
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: prompt }]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 700
+        }
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message ||
+      `Gemini API error (${response.status})`
+    );
+  }
+
+  const output = (data.candidates || [])
+    .flatMap(candidate => candidate.content?.parts || [])
+    .map(part => part.text || "")
+    .join("\n")
+    .trim();
+
+  if (!output) {
+    throw new Error("Gemini AI did not return any text.");
+  }
+
+  return output;
+}
+
+// ============================================
 // AI KEYWORD SUGGESTIONS
 // ============================================
 
 async function generateKeywordSuggestions(
   env, business, keywords, language, rating
 ) {
-  if (!env.OPENAI_API_KEY) {
-    throw new Error("OPENAI_API_KEY secret is missing.");
-  }
-
   const prompt = [
     `Create short ${language} review-writing prompts/sentence starters for a customer of "${business.name}" (${business.category || "business"}).`,
     `Business keywords supplied by the business: ${keywords.join(", ")}.`,
@@ -286,41 +338,7 @@ async function generateKeywordSuggestions(
     "Return plain text only."
   ].join("\n");
 
-  const response = await fetch(
-    "https://api.openai.com/v1/responses",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "gpt-4.1-mini",
-        input: prompt
-      })
-    }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      data.error?.message || "AI request failed."
-    );
-  }
-
-  const output = (data.output || [])
-    .flatMap(item => item.content || [])
-    .filter(item => item.type === "output_text")
-    .map(item => item.text)
-    .join("\n")
-    .trim();
-
-  if (!output) {
-    throw new Error("AI did not return suggestions.");
-  }
-
-  return output;
+  return await generateGeminiText(env, prompt);
 }
 
 // ============================================
@@ -347,10 +365,6 @@ async function generatePublicReview(
   input,
   allowedKeywords = []
 ) {
-  if (!env.OPENAI_API_KEY) {
-    throw new Error("OPENAI_API_KEY secret is missing.");
-  }
-
   const rating = Number(input.rating);
 
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
@@ -409,41 +423,7 @@ STRICT RULES:
 - Return only the template in ${language}.
 `;
 
-  const response = await fetch(
-    "https://api.openai.com/v1/responses",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "gpt-4.1-mini",
-        input: prompt
-      })
-    }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      data.error?.message || "AI request failed."
-    );
-  }
-
-  const review = (data.output || [])
-    .flatMap(item => item.content || [])
-    .filter(item => item.type === "output_text")
-    .map(item => item.text)
-    .join("\n")
-    .trim();
-
-  if (!review) {
-    throw new Error("AI did not generate a review.");
-  }
-
-  return review;
+  return await generateGeminiText(env, prompt);
 }
 
 // ============================================
