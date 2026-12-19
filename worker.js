@@ -25,6 +25,7 @@ function randomToken() {
 async function sha256(value) {
   const data = new TextEncoder().encode(value);
   const hash = await crypto.subtle.digest("SHA-256", data);
+
   return Array.from(new Uint8Array(hash))
     .map(b => b.toString(16).padStart(2, "0"))
     .join("");
@@ -70,6 +71,7 @@ async function verifyPassword(password, stored) {
 async function createPasswordHash(password) {
   const salt = randomToken().slice(0, 32);
   const hash = await hashPassword(password, salt);
+
   return `${salt}:${hash}`;
 }
 
@@ -81,7 +83,7 @@ async function getUser(request, env) {
 
   const tokenHash = await sha256(token);
 
-  const session = await env.DB.prepare(`
+  return await env.DB.prepare(`
     SELECT
       s.id,
       s.user_id,
@@ -93,10 +95,6 @@ async function getUser(request, env) {
     WHERE s.token_hash = ?
       AND s.expires_at > datetime('now')
   `).bind(tokenHash).first();
-
-  if (!session) return null;
-
-  return session;
 }
 
 function requireRole(user, role) {
@@ -172,12 +170,15 @@ async function generateAI(env, body) {
   }
 
   const allowedLanguages = ["Marathi", "Hindi", "English"];
+
   const selectedLanguage = allowedLanguages.includes(language)
     ? language
     : "Marathi";
 
   const safeKeywords = Array.isArray(keywords)
-    ? keywords.slice(0, 15).filter(k => typeof k === "string").join(", ")
+    ? keywords.slice(0, 15)
+        .filter(k => typeof k === "string")
+        .join(", ")
     : "";
 
   const response = await fetch(
@@ -227,6 +228,10 @@ async function generateAI(env, body) {
   return generatedText;
 }
 
+function dateString(date) {
+  return date.toISOString().slice(0, 10);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -242,27 +247,36 @@ export default {
           status: 500
         });
       }
+
       return env.ASSETS.fetch(request);
     }
 
     if (!env.DB) {
-      return json({ error: "Database binding DB is missing." }, 500);
+      return json({
+        error: "Database binding DB is missing."
+      }, 500);
     }
 
     try {
+
       // --------------------------------
       // SUPER ADMIN FIRST-TIME SETUP
       // --------------------------------
 
       if (path === "/api/auth/bootstrap" && request.method === "POST") {
+
         if (!env.BOOTSTRAP_SECRET) {
-          return json({ error: "BOOTSTRAP_SECRET is not configured." }, 500);
+          return json({
+            error: "BOOTSTRAP_SECRET is not configured."
+          }, 500);
         }
 
         const body = await request.json();
 
         if (body.secret !== env.BOOTSTRAP_SECRET) {
-          return json({ error: "Invalid setup secret." }, 401);
+          return json({
+            error: "Invalid setup secret."
+          }, 401);
         }
 
         const count = await env.DB.prepare(
@@ -270,7 +284,9 @@ export default {
         ).first();
 
         if (Number(count.total) > 0) {
-          return json({ error: "Super Admin already exists." }, 403);
+          return json({
+            error: "Super Admin already exists."
+          }, 403);
         }
 
         const email = String(body.email || "").trim().toLowerCase();
@@ -290,7 +306,12 @@ export default {
           INSERT INTO super_admins
           (id, name, email, password_hash)
           VALUES (?, ?, ?, ?)
-        `).bind(adminId, name, email, passwordHash).run();
+        `).bind(
+          adminId,
+          name,
+          email,
+          passwordHash
+        ).run();
 
         return json({
           success: true,
@@ -306,14 +327,19 @@ export default {
         path === "/api/auth/reset-super-admin-password" &&
         request.method === "POST"
       ) {
+
         if (!env.BOOTSTRAP_SECRET) {
-          return json({ error: "Security key is not configured." }, 500);
+          return json({
+            error: "Security key is not configured."
+          }, 500);
         }
 
         const body = await request.json();
 
         if (body.secret !== env.BOOTSTRAP_SECRET) {
-          return json({ error: "Invalid security key." }, 401);
+          return json({
+            error: "Invalid security key."
+          }, 401);
         }
 
         const email = String(body.email || "").trim().toLowerCase();
@@ -330,7 +356,9 @@ export default {
         ).bind(email).first();
 
         if (!account) {
-          return json({ error: "Super Admin not found." }, 404);
+          return json({
+            error: "Super Admin not found."
+          }, 404);
         }
 
         const passwordHash = await createPasswordHash(password);
@@ -339,7 +367,6 @@ export default {
           "UPDATE super_admins SET password_hash = ? WHERE email = ?"
         ).bind(passwordHash, email).run();
 
-        // Revoke existing sessions after password reset
         await env.DB.prepare(
           "DELETE FROM sessions WHERE super_admin_id = ?"
         ).bind(account.id).run();
@@ -355,13 +382,16 @@ export default {
       // --------------------------------
 
       if (path === "/api/auth/login" && request.method === "POST") {
+
         const body = await request.json();
 
         const email = String(body.email || "").trim().toLowerCase();
         const password = String(body.password || "");
 
         if (!email || !password) {
-          return json({ error: "Email and password required." }, 400);
+          return json({
+            error: "Email and password required."
+          }, 400);
         }
 
         let account = await env.DB.prepare(`
@@ -372,7 +402,11 @@ export default {
 
         let user;
 
-        if (account && await verifyPassword(password, account.password_hash)) {
+        if (
+          account &&
+          await verifyPassword(password, account.password_hash)
+        ) {
+
           user = {
             super_admin_id: account.id,
             user_id: null,
@@ -381,7 +415,9 @@ export default {
             name: account.name,
             email: account.email
           };
+
         } else {
+
           account = await env.DB.prepare(`
             SELECT id, agency_id, name, email, password_hash, role
             FROM users
@@ -393,7 +429,9 @@ export default {
             account.role !== "agency_admin" ||
             !(await verifyPassword(password, account.password_hash))
           ) {
-            return json({ error: "Invalid email or password." }, 401);
+            return json({
+              error: "Invalid email or password."
+            }, 401);
           }
 
           const agency = await env.DB.prepare(`
@@ -403,7 +441,9 @@ export default {
           `).bind(account.agency_id).first();
 
           if (!agency || agency.status !== "active") {
-            return json({ error: "Agency account is inactive." }, 403);
+            return json({
+              error: "Agency account is inactive."
+            }, 403);
           }
 
           user = {
@@ -437,19 +477,25 @@ export default {
       const user = await getUser(request, env);
 
       if (!user) {
-        return json({ error: "Please log in again." }, 401);
+        return json({
+          error: "Please log in again."
+        }, 401);
       }
 
       // LOGOUT
 
       if (path === "/api/auth/logout" && request.method === "POST") {
+
         const token = (request.headers.get("Authorization") || "").slice(7);
 
         await env.DB.prepare(`
           DELETE FROM sessions WHERE token_hash = ?
         `).bind(await sha256(token)).run();
 
-        return json({ success: true, message: "Logged out." });
+        return json({
+          success: true,
+          message: "Logged out."
+        });
       }
 
       // CURRENT USER
@@ -462,10 +508,14 @@ export default {
         });
       }
 
+      // --------------------------------
       // DASHBOARD OVERVIEW
+      // --------------------------------
 
       if (path === "/api/dashboard" && request.method === "GET") {
+
         if (requireRole(user, "super_admin")) {
+
           const agencies = await env.DB.prepare(
             "SELECT COUNT(*) AS total FROM agencies"
           ).first();
@@ -520,16 +570,23 @@ export default {
         });
       }
 
+      // --------------------------------
       // BUSINESS LIST
+      // --------------------------------
 
       if (path === "/api/businesses" && request.method === "GET") {
+
         let result;
 
         if (requireRole(user, "super_admin")) {
+
           result = await env.DB.prepare(`
-            SELECT * FROM businesses ORDER BY created_at DESC
+            SELECT * FROM businesses
+            ORDER BY created_at DESC
           `).all();
+
         } else {
+
           result = await env.DB.prepare(`
             SELECT * FROM businesses
             WHERE agency_id = ?
@@ -537,12 +594,16 @@ export default {
           `).bind(user.agency_id).all();
         }
 
-        return json({ success: true, businesses: result.results });
+        return json({
+          success: true,
+          businesses: result.results
+        });
       }
 
       // ADD BUSINESS
 
       if (path === "/api/businesses" && request.method === "POST") {
+
         const body = await request.json();
 
         const name = String(body.name || "").trim();
@@ -561,7 +622,9 @@ export default {
         }
 
         if (!agencyId) {
-          return json({ error: "Agency ID required." }, 400);
+          return json({
+            error: "Agency ID required."
+          }, 400);
         }
 
         const agency = await env.DB.prepare(
@@ -569,7 +632,9 @@ export default {
         ).bind(agencyId).first();
 
         if (!agency) {
-          return json({ error: "Agency not found." }, 404);
+          return json({
+            error: "Agency not found."
+          }, 404);
         }
 
         const businessId = uid();
@@ -602,14 +667,18 @@ export default {
         });
       }
 
+      // --------------------------------
       // AI REVIEW GENERATOR
+      // --------------------------------
 
       if (path === "/api/generate" && request.method === "POST") {
+
         const body = await request.json();
         const generatedText = await generateAI(env, body);
         const agencyId = user.agency_id;
 
         if (agencyId) {
+
           const businessId = body.business_id || null;
 
           await env.DB.prepare(`
@@ -624,6 +693,7 @@ export default {
           ).run();
 
           if (businessId) {
+
             await env.DB.prepare(`
               INSERT INTO review_drafts
               (id, agency_id, business_id, feedback, language, draft, rating)
@@ -648,45 +718,69 @@ export default {
         });
       }
 
+      // --------------------------------
       // REVIEWS
+      // --------------------------------
 
       if (path === "/api/reviews" && request.method === "GET") {
+
         let result;
 
         if (requireRole(user, "super_admin")) {
+
           result = await env.DB.prepare(`
-            SELECT * FROM review_drafts ORDER BY created_at DESC LIMIT 500
+            SELECT * FROM review_drafts
+            ORDER BY created_at DESC
+            LIMIT 500
           `).all();
+
         } else {
+
           result = await env.DB.prepare(`
             SELECT * FROM review_drafts
             WHERE agency_id = ?
-            ORDER BY created_at DESC LIMIT 500
+            ORDER BY created_at DESC
+            LIMIT 500
           `).bind(user.agency_id).all();
         }
 
-        return json({ success: true, reviews: result.results });
+        return json({
+          success: true,
+          reviews: result.results
+        });
       }
 
+      // --------------------------------
       // PLANS
+      // --------------------------------
 
       if (path === "/api/plans" && request.method === "GET") {
+
         const result = await env.DB.prepare(`
-          SELECT * FROM plans ORDER BY price ASC
+          SELECT * FROM plans
+          ORDER BY price ASC
         `).all();
 
-        return json({ success: true, plans: result.results });
+        return json({
+          success: true,
+          plans: result.results
+        });
       }
 
       if (path === "/api/plans" && request.method === "POST") {
+
         if (!requireRole(user, "super_admin")) {
-          return json({ error: "Super Admin access required." }, 403);
+          return json({
+            error: "Super Admin access required."
+          }, 403);
         }
 
         const body = await request.json();
 
         if (!body.name || Number(body.price) < 0) {
-          return json({ error: "Valid plan name and price required." }, 400);
+          return json({
+            error: "Valid plan name and price required."
+          }, 400);
         }
 
         await env.DB.prepare(`
@@ -702,44 +796,173 @@ export default {
           body.status || "active"
         ).run();
 
-        return json({ success: true, message: "Plan created." });
-      }
-
-      // SUBSCRIPTIONS
-
-      if (path === "/api/subscriptions" && request.method === "GET") {
-        let result;
-
-        if (requireRole(user, "super_admin")) {
-          result = await env.DB.prepare(`
-            SELECT * FROM subscriptions ORDER BY start_date DESC
-          `).all();
-        } else {
-          result = await env.DB.prepare(`
-            SELECT * FROM subscriptions
-            WHERE agency_id = ?
-            ORDER BY start_date DESC
-          `).bind(user.agency_id).all();
-        }
-
         return json({
           success: true,
-          subscriptions: result.results
+          message: "Plan created."
         });
       }
 
-      // AI USAGE
+      // --------------------------------
+      // SUBSCRIPTIONS - GET
+      // --------------------------------
 
-      if (path === "/api/ai-usage" && request.method === "GET") {
+      if (path === "/api/subscriptions" && request.method === "GET") {
+
         let result;
 
         if (requireRole(user, "super_admin")) {
+
+          result = await env.DB.prepare(`
+            SELECT
+              s.id,
+              s.user_id,
+              s.plan_name,
+              s.start_date,
+              s.end_date,
+              u.agency_id,
+              u.name AS user_name,
+              u.email AS user_email
+            FROM subscriptions s
+            LEFT JOIN users u ON u.id = s.user_id
+            ORDER BY s.start_date DESC
+          `).all();
+
+        } else {
+
+          result = await env.DB.prepare(`
+            SELECT
+              id,
+              user_id,
+              plan_name,
+              start_date,
+              end_date
+            FROM subscriptions
+            WHERE user_id = ?
+            ORDER BY start_date DESC
+          `).bind(user.user_id).all();
+        }
+
+        const subscriptions = (result.results || []).map(s => ({
+          ...s,
+          plan: s.plan_name,
+          status: s.end_date &&
+            s.end_date < dateString(new Date())
+              ? "expired"
+              : "active"
+        }));
+
+        return json({
+          success: true,
+          subscriptions
+        });
+      }
+
+      // --------------------------------
+      // SUBSCRIPTIONS - CREATE
+      // --------------------------------
+
+      if (path === "/api/subscriptions" && request.method === "POST") {
+
+        if (!requireRole(user, "agency_admin")) {
+          return json({
+            error: "Agency Admin access required."
+          }, 403);
+        }
+
+        const body = await request.json();
+        const planName = String(body.plan_name || "").trim();
+
+        if (!planName) {
+          return json({
+            error: "Please select a plan."
+          }, 400);
+        }
+
+        const plan = await env.DB.prepare(`
+          SELECT id, name, price, duration_days, status
+          FROM plans
+          WHERE name = ?
+          LIMIT 1
+        `).bind(planName).first();
+
+        if (!plan) {
+          return json({
+            error: "Selected plan not found."
+          }, 404);
+        }
+
+        if (plan.status && plan.status !== "active") {
+          return json({
+            error: "This plan is not available."
+          }, 400);
+        }
+
+        const startDate = new Date();
+
+        const duration = Math.max(
+          1,
+          Number(plan.duration_days || 30)
+        );
+
+        const endDate = new Date(
+          startDate.getTime() + duration * 86400000
+        );
+
+        const start = dateString(startDate);
+        const end = dateString(endDate);
+        const subscriptionId = uid();
+
+        await env.DB.prepare(`
+          INSERT INTO subscriptions
+          (id, user_id, plan_name, start_date, end_date)
+          VALUES (?, ?, ?, ?, ?)
+        `).bind(
+          subscriptionId,
+          user.user_id,
+          plan.name,
+          start,
+          end
+        ).run();
+
+        await logActivity(
+          env,
+          user.agency_id,
+          user.user_id,
+          "subscription_created",
+          plan.name
+        );
+
+        return json({
+          success: true,
+          message: "Subscription created successfully.",
+          subscription: {
+            id: subscriptionId,
+            user_id: user.user_id,
+            plan_name: plan.name,
+            start_date: start,
+            end_date: end
+          }
+        });
+      }
+
+      // --------------------------------
+      // AI USAGE
+      // --------------------------------
+
+      if (path === "/api/ai-usage" && request.method === "GET") {
+
+        let result;
+
+        if (requireRole(user, "super_admin")) {
+
           result = await env.DB.prepare(`
             SELECT agency_id, SUM(request_count) AS total
             FROM ai_usage
             GROUP BY agency_id
           `).all();
+
         } else {
+
           result = await env.DB.prepare(`
             SELECT SUM(request_count) AS total
             FROM ai_usage
@@ -747,14 +970,22 @@ export default {
           `).bind(user.agency_id).all();
         }
 
-        return json({ success: true, usage: result.results });
+        return json({
+          success: true,
+          usage: result.results
+        });
       }
 
+      // --------------------------------
       // USERS
+      // --------------------------------
 
       if (path === "/api/users" && request.method === "GET") {
+
         if (requireRole(user, "super_admin")) {
-          return json({ error: "Use agency-specific user management." }, 400);
+          return json({
+            error: "Use agency-specific user management."
+          }, 400);
         }
 
         const result = await env.DB.prepare(`
@@ -764,15 +995,22 @@ export default {
           ORDER BY created_at DESC
         `).bind(user.agency_id).all();
 
-        return json({ success: true, users: result.results });
+        return json({
+          success: true,
+          users: result.results
+        });
       }
 
-      return json({ error: "API route not found." }, 404);
+      return json({
+        error: "API route not found."
+      }, 404);
 
     } catch (error) {
+
       return json({
         error: error.message || "Server error."
       }, 500);
+
     }
   }
 };
