@@ -820,7 +820,50 @@ async function handleSettings(req, env) {
 }
 
 // ---------- MAIN WORKER ----------
-
+async function adminResetPage() {
+  return new Response(`<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revora Admin Password Reset</title>
+<style>
+body{font-family:Arial;background:#f3f5fa;padding:20px}
+.card{max-width:400px;margin:40px auto;background:white;padding:25px;border-radius:15px}
+input,button{width:100%;padding:13px;margin:10px 0;box-sizing:border-box}
+button{background:#5b4be7;color:white;border:0;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>Revora AI Admin Reset</h2>
+<form id="resetForm">
+<input name="secret" type="password" placeholder="Bootstrap Secret" required>
+<input name="email" type="email" value="shreedattakrupaagencies0013@gmail.com" required>
+<input name="new_password" type="password" placeholder="New Password (8+ characters)" required>
+<button type="submit">Reset Password</button>
+</form>
+<p id="result"></p>
+</div>
+<script>
+document.getElementById("resetForm").onsubmit=async function(e){
+e.preventDefault();
+const f=new FormData(this);
+const data=Object.fromEntries(f.entries());
+const r=await fetch("/api/auth/reset-admin",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(data)
+});
+const j=await r.json();
+document.getElementById("result").textContent=
+j.success?"Password Reset Successful":(j.error||"Reset Failed");
+};
+</script>
+</body>
+</html>`, {
+headers:{"Content-Type":"text/html;charset=UTF-8","Cache-Control":"no-store"}
+});
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -829,6 +872,9 @@ export default {
 
     if (method === "OPTIONS") {
       return new Response(null, { status: 204, headers: cors });
+    }
+    if (method === "GET" && path === "/admin-reset") {
+  return adminResetPage();
     }
 
     try {
