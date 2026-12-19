@@ -149,7 +149,8 @@ async function columns(db, table) {
     "ai_usage",
     "plans",
     "subscriptions",
-    "agency_settings"
+    "agency_settings",
+    "business_keywords"
   ];
 
   if (!allowed.includes(table)) {
@@ -339,22 +340,21 @@ function escapeHtml(value) {
 // PUBLIC CUSTOMER AI REVIEW GENERATOR
 // ============================================
 
-async function generatePublicReview(env, business, input) {
+async function generatePublicReview(
+  env,
+  business,
+  input,
+  allowedKeywords = []
+) {
   if (!env.OPENAI_API_KEY) {
     throw new Error("OPENAI_API_KEY secret is missing.");
   }
 
-  const experience = String(
-    input.experience || ""
-  ).trim().slice(0, 1200);
-
-  const keywords = String(input.keywords || "")
-    .split(",")
-    .map(x => x.trim().slice(0, 60))
-    .filter(Boolean)
-    .slice(0, 8);
-
   const rating = Number(input.rating);
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("Please select a valid rating.");
+  }
 
   const allowedLanguages = [
     "Marathi",
@@ -366,37 +366,46 @@ async function generatePublicReview(env, business, input) {
     ? input.language
     : "Marathi";
 
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-    throw new Error("Please select a valid rating.");
-  }
+  const submitted = Array.isArray(input.keywords)
+    ? input.keywords
+    : typeof input.keywords === "string"
+      ? input.keywords.split(",")
+      : [];
 
-  if (!experience) {
-    throw new Error("Please describe your real experience.");
-  }
+  const allowedMap = new Map(
+    allowedKeywords.map(k => [
+      String(k.keyword).trim().toLowerCase(),
+      String(k.keyword).trim()
+    ])
+  );
+
+  const keywords = [...new Set(
+    submitted
+      .map(k => String(k).trim().toLowerCase())
+      .filter(k => allowedMap.has(k))
+      .map(k => allowedMap.get(k))
+  )].slice(0, 8);
 
   const prompt = `
-Write a natural, concise Google review in ${language}.
+Create a neutral, editable Google review writing template in ${language}.
 
-Business name: ${business.name || business.business_name}
-Business category: ${business.category || business.business_category || "Business"}
+Business: ${business.name || business.business_name}
+Category: ${business.category || business.business_category || "Business"}
 Customer selected rating: ${rating}/5
 
-Optional topics supplied by customer:
-${keywords.join(", ")}
-
-CUSTOMER'S OWN EXPERIENCE:
-${experience}
+Optional topics selected by customer:
+${keywords.length ? keywords.join(", ") : "No topics selected"}
 
 STRICT RULES:
-- Rewrite only the customer's supplied experience.
-- Do not invent visits, purchases, services, staff names or events.
-- Do not add facts, claims or details not supplied by the customer.
-- Preserve the customer's actual meaning and sentiment.
-- Do not make the review more positive or negative than the customer's words.
-- Do not force keywords into the review.
-- Do not mention AI.
-- Do not ask the customer to change their rating.
-- Return only the review text.
+- Do not invent any customer experience.
+- Do not claim the customer visited, purchased or received any service.
+- Do not invent staff names, food quality, service quality or other facts.
+- Do not write a completed fake first-person testimonial.
+- Create a short editable template with clear placeholders.
+- Keep the rating neutral; do not encourage positive or negative reviews.
+- Include selected topics only as optional editable placeholders.
+- The customer must fill in their own genuine experience.
+- Return only the template in ${language}.
 `;
 
   const response = await fetch(
@@ -440,7 +449,7 @@ STRICT RULES:
 // PUBLIC QR LANDING PAGE
 // ============================================
 
-function publicLanding(business, googleLink, token) {
+function publicLanding(business, googleLink, token, keywords = []) {
   const safeName = escapeHtml(business);
   let safeLink = "";
 
@@ -451,6 +460,17 @@ function publicLanding(business, googleLink, token) {
       safeLink = parsed.href;
     }
   } catch {}
+
+  const keywordHTML = keywords.length
+    ? keywords.map(k => `
+      <label class="keyword">
+        <input type="checkbox"
+          class="keywordCheck"
+          value="${escapeHtml(k.keyword)}">
+        <span>${escapeHtml(k.keyword)}</span>
+      </label>
+    `).join("")
+    : `<p class="muted">No topics configured by business.</p>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -506,7 +526,7 @@ label{
   margin:18px 0 8px;
 }
 
-select,input,textarea{
+select,textarea{
   width:100%;
   padding:13px;
   border:1px solid #d7dce5;
@@ -516,7 +536,7 @@ select,input,textarea{
 }
 
 textarea{
-  min-height:105px;
+  min-height:130px;
   resize:vertical;
 }
 
@@ -541,6 +561,31 @@ textarea{
   color:#f5a623;
   border-color:#f5a623;
   background:#fff9ed;
+}
+
+.keywordList{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+  margin-top:12px;
+}
+
+.keyword{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:11px;
+  border:1px solid #d7dce5;
+  border-radius:10px;
+  margin:0;
+  font-weight:normal;
+  cursor:pointer;
+}
+
+.keyword input{
+  width:18px;
+  height:18px;
+  accent-color:#3157d5;
 }
 
 .btn{
@@ -612,8 +657,8 @@ textarea{
 <h2>${safeName}</h2>
 
 <p class="muted">
-Your honest feedback matters. Share your genuine experience.
-Your rating and comments should reflect what you actually experienced.
+Your honest feedback matters. Please select your rating and topics.
+Your review should reflect your actual experience.
 </p>
 
 <label>Select Your Rating</label>
@@ -626,13 +671,11 @@ Your rating and comments should reflect what you actually experienced.
 <button class="star" type="button" data-rating="5" aria-label="5 stars">★</button>
 </div>
 
-<label>Keywords / Topics (optional)</label>
+<label>Select Keywords / Topics</label>
 
-<input
-  id="keywords"
-  maxlength="300"
-  placeholder="e.g. Food, Service, Staff, Quality"
->
+<div class="keywordList">
+${keywordHTML}
+</div>
 
 <label>Select Language</label>
 
@@ -642,14 +685,6 @@ Your rating and comments should reflect what you actually experienced.
   <option value="English">English</option>
 </select>
 
-<label>Describe Your Real Experience</label>
-
-<textarea
-  id="experience"
-  maxlength="1200"
-  placeholder="Write what you actually experienced..."
-></textarea>
-
 <button class="btn primary" id="generate">
 Generate AI Review
 </button>
@@ -658,7 +693,7 @@ Generate AI Review
 
 <div id="result">
 
-<label>Your Review (Edit if needed)</label>
+<label>Your Review (Edit before posting)</label>
 
 <textarea id="reviewText"></textarea>
 
@@ -698,11 +733,9 @@ document.querySelectorAll(".star").forEach(button => {
 
 document.getElementById("generate").addEventListener("click", async () => {
 
-  const experience =
-    document.getElementById("experience").value.trim();
-
-  const keywords =
-    document.getElementById("keywords").value.trim();
+  const keywords = [
+    ...document.querySelectorAll(".keywordCheck:checked")
+  ].map(el => el.value);
 
   const language =
     document.getElementById("language").value;
@@ -718,14 +751,9 @@ document.getElementById("generate").addEventListener("click", async () => {
     return;
   }
 
-  if (!experience) {
-    message.textContent = "Please describe your actual experience first.";
-    return;
-  }
-
   button.disabled = true;
   button.textContent = "Generating...";
-  message.textContent = "AI is preparing your review...";
+  message.textContent = "AI is preparing your review template...";
 
   try {
 
@@ -739,8 +767,7 @@ document.getElementById("generate").addEventListener("click", async () => {
         body: JSON.stringify({
           rating,
           keywords,
-          language,
-          experience
+          language
         })
       }
     );
@@ -758,7 +785,7 @@ document.getElementById("generate").addEventListener("click", async () => {
     document.getElementById("result").style.display = "block";
 
     message.textContent =
-      "Review generated. Please check and edit before posting.";
+      "Template generated. Please add only details that match your genuine experience.";
 
   } catch (error) {
 
@@ -848,7 +875,6 @@ export default {
 
       // ========================================
       // PUBLIC QR AI REVIEW GENERATE
-      // MUST BE BEFORE LOGIN CHECK
       // ========================================
 
       if (
@@ -856,8 +882,7 @@ export default {
         req.method === "POST"
       ) {
 
-        const parts = path.split("/");
-        const token = parts[2];
+        const token = path.split("/")[2];
 
         const record = await env.DB.prepare(`
           SELECT
@@ -882,16 +907,6 @@ export default {
 
         const input = await body(req);
 
-        const experience = String(
-          input.experience || ""
-        ).trim();
-
-        if (!experience || experience.length > 1200) {
-          return json({
-            error: "Please enter your actual experience (maximum 1200 characters)."
-          }, 400);
-        }
-
         const rating = Number(input.rating);
 
         if (
@@ -912,15 +927,25 @@ export default {
           ? input.language
           : "Marathi";
 
+        const keywordResult = await env.DB.prepare(`
+          SELECT keyword
+          FROM business_keywords
+          WHERE business_id=? AND agency_id=?
+          ORDER BY keyword COLLATE NOCASE
+        `).bind(
+          record.business_id,
+          record.agency_id
+        ).all();
+
         const review = await generatePublicReview(
           env,
           record,
           {
             rating,
             language,
-            keywords: input.keywords,
-            experience
-          }
+            keywords: input.keywords
+          },
+          keywordResult.results || []
         );
 
         try {
@@ -936,7 +961,7 @@ export default {
         return json({
           ok: true,
           review,
-          message: "Review generated. Please verify it reflects your genuine experience."
+          message: "Template generated. Please verify it reflects your genuine experience."
         });
       }
 
@@ -961,7 +986,8 @@ export default {
             b.business_name,
             b.category,
             b.business_category,
-            b.google_review_link
+            b.google_review_link,
+            b.agency_id
           FROM qr_code_details d
           JOIN businesses b ON b.id=d.business_id
           WHERE d.token=? AND d.status='active'
@@ -995,11 +1021,22 @@ export default {
           });
         } catch {}
 
+        const keywordResult = await env.DB.prepare(`
+          SELECT id,keyword
+          FROM business_keywords
+          WHERE business_id=? AND agency_id=?
+          ORDER BY keyword COLLATE NOCASE
+        `).bind(
+          record.business_id,
+          record.agency_id
+        ).all();
+
         return new Response(
           publicLanding(
             record.name || record.business_name,
             record.google_review_link,
-            token
+            token,
+            keywordResult.results || []
           ),
           {
             headers: {
@@ -1167,6 +1204,223 @@ export default {
 
       const isSuper = session?.role === "super_admin";
       const agencyId = session?.agency_id;
+
+      // ========================================
+      // BUSINESS KEYWORDS GET / ADD / EDIT / DELETE
+      // ========================================
+
+      if (
+        path === "/api/business-keywords" &&
+        req.method === "GET"
+      ) {
+
+        const businessId = Number(
+          url.searchParams.get("business_id")
+        );
+
+        if (!Number.isSafeInteger(businessId)) {
+          return json({
+            error: "Invalid business ID."
+          }, 400);
+        }
+
+        const business = isSuper
+          ? await env.DB.prepare(
+              "SELECT id,agency_id FROM businesses WHERE id=?"
+            ).bind(businessId).first()
+          : await env.DB.prepare(
+              "SELECT id,agency_id FROM businesses WHERE id=? AND agency_id=?"
+            ).bind(businessId, agencyId).first();
+
+        if (!business) {
+          return json({
+            error: "Business not found."
+          }, 404);
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT id,business_id,keyword,created_at
+          FROM business_keywords
+          WHERE business_id=? AND agency_id=?
+          ORDER BY keyword COLLATE NOCASE
+        `).bind(
+          businessId,
+          business.agency_id
+        ).all();
+
+        return json({
+          keywords: result.results || []
+        });
+      }
+
+      if (
+        path === "/api/business-keywords" &&
+        req.method === "POST"
+      ) {
+
+        const b = await body(req);
+        const businessId = Number(b.business_id);
+        const keyword = String(b.keyword || "").trim();
+
+        if (
+          !Number.isSafeInteger(businessId) ||
+          !keyword ||
+          keyword.length > 80
+        ) {
+          return json({
+            error: "Valid business and keyword (maximum 80 characters) are required."
+          }, 400);
+        }
+
+        const business = isSuper
+          ? await env.DB.prepare(
+              "SELECT id,agency_id FROM businesses WHERE id=?"
+            ).bind(businessId).first()
+          : await env.DB.prepare(
+              "SELECT id,agency_id FROM businesses WHERE id=? AND agency_id=?"
+            ).bind(businessId, agencyId).first();
+
+        if (!business) {
+          return json({
+            error: "Business not found."
+          }, 404);
+        }
+
+        try {
+          const id = uid();
+
+          await env.DB.prepare(`
+            INSERT INTO business_keywords
+              (id,agency_id,business_id,keyword,created_at)
+            VALUES (?,?,?,?,?)
+          `).bind(
+            id,
+            business.agency_id,
+            businessId,
+            keyword,
+            now()
+          ).run();
+
+          return json({
+            ok: true,
+            id,
+            keyword,
+            message: "Keyword saved successfully."
+          });
+
+        } catch (e) {
+          if (String(e.message).includes("UNIQUE")) {
+            return json({
+              error: "Keyword already exists for this business."
+            }, 409);
+          }
+
+          throw e;
+        }
+      }
+
+      if (
+        path === "/api/business-keywords" &&
+        req.method === "PUT"
+      ) {
+
+        const b = await body(req);
+        const id = String(b.id || "");
+        const keyword = String(b.keyword || "").trim();
+
+        if (
+          !id ||
+          !keyword ||
+          keyword.length > 80
+        ) {
+          return json({
+            error: "Keyword ID and valid keyword are required."
+          }, 400);
+        }
+
+        const existing = await env.DB.prepare(`
+          SELECT k.id,b.agency_id
+          FROM business_keywords k
+          JOIN businesses b ON b.id=k.business_id
+          WHERE k.id=?
+        `).bind(id).first();
+
+        if (!existing) {
+          return json({
+            error: "Keyword not found."
+          }, 404);
+        }
+
+        if (!isSuper && existing.agency_id !== agencyId) {
+          return json({
+            error: "Access denied."
+          }, 403);
+        }
+
+        try {
+          await env.DB.prepare(
+            "UPDATE business_keywords SET keyword=? WHERE id=?"
+          ).bind(keyword, id).run();
+
+          return json({
+            ok: true,
+            message: "Keyword updated successfully."
+          });
+
+        } catch (e) {
+          if (String(e.message).includes("UNIQUE")) {
+            return json({
+              error: "Keyword already exists for this business."
+            }, 409);
+          }
+
+          throw e;
+        }
+      }
+
+      if (
+        path === "/api/business-keywords" &&
+        req.method === "DELETE"
+      ) {
+
+        const id = String(
+          url.searchParams.get("id") || ""
+        );
+
+        if (!id) {
+          return json({
+            error: "Keyword ID is required."
+          }, 400);
+        }
+
+        const existing = await env.DB.prepare(`
+          SELECT k.id,b.agency_id
+          FROM business_keywords k
+          JOIN businesses b ON b.id=k.business_id
+          WHERE k.id=?
+        `).bind(id).first();
+
+        if (!existing) {
+          return json({
+            error: "Keyword not found."
+          }, 404);
+        }
+
+        if (!isSuper && existing.agency_id !== agencyId) {
+          return json({
+            error: "Access denied."
+          }, 403);
+        }
+
+        await env.DB.prepare(
+          "DELETE FROM business_keywords WHERE id=?"
+        ).bind(id).run();
+
+        return json({
+          ok: true,
+          message: "Keyword deleted successfully."
+        });
+      }
 
       // ========================================
       // AUTH ME
