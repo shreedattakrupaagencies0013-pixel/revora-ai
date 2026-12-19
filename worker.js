@@ -564,8 +564,9 @@ export default {
           return json({ error: "Super Admin access required." }, 403);
         }
 
+        // FIX: Agency ID included for dropdown values
         const result = await env.DB.prepare(`
-          SELECT name, email, status, created_at
+          SELECT id, name, email, status, created_at
           FROM agencies
           ORDER BY created_at DESC
         `).all();
@@ -616,15 +617,8 @@ export default {
           return json({ error: "Admin email already exists." }, 409);
         }
 
-        // Agency ID is automatically generated as TEXT
         const agencyId = uid();
-
         const passwordHash = await createPasswordHash(password);
-
-        // IMPORTANT:
-        // users.id is INTEGER PRIMARY KEY.
-        // Do not insert UUID into users.id.
-        // SQLite generates the integer ID automatically.
 
         await env.DB.batch([
           env.DB.prepare(`
@@ -653,6 +647,7 @@ export default {
           success: true,
           message: "Agency and Admin created successfully.",
           agency: {
+            id: agencyId,
             name,
             email,
             status: "active"
@@ -772,19 +767,19 @@ export default {
         }
 
         const agency = await env.DB.prepare(
-          "SELECT id FROM agencies WHERE id = ?"
+          "SELECT id FROM agencies WHERE id = ? AND status = 'active'"
         ).bind(agencyId).first();
 
         if (!agency) {
-          return json({ error: "Agency not found." }, 404);
+          return json({ error: "Agency not found or inactive." }, 404);
         }
 
         const businessId = uid();
 
         await env.DB.prepare(`
           INSERT INTO businesses
-          (id, agency_id, name, google_review_link, category, contact)
-          VALUES (?, ?, ?, ?, ?, ?)
+          (id, agency_id, name, google_review_link, category, contact, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         `).bind(
           businessId,
           agencyId,
@@ -805,6 +800,7 @@ export default {
         return json({
           success: true,
           business_id: businessId,
+          agency_id: agencyId,
           message: "Business created successfully."
         });
       }
@@ -1059,9 +1055,10 @@ export default {
           `).all();
         } else {
           result = await env.DB.prepare(`
-            SELECT SUM(request_count) AS total
+            SELECT agency_id, SUM(request_count) AS total
             FROM ai_usage
             WHERE agency_id = ?
+            GROUP BY agency_id
           `).bind(user.agency_id).all();
         }
 
