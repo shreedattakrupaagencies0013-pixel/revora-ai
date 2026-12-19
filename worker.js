@@ -72,7 +72,7 @@ function dateString(date) {
 }
 
 // --------------------------------
-// DATABASE SCHEMA HELPERS
+// DATABASE HELPERS
 // --------------------------------
 
 async function tableExists(env, table) {
@@ -85,6 +85,8 @@ async function tableExists(env, table) {
 }
 
 async function columnExists(env, table, column) {
+  if (!(await tableExists(env, table))) return false;
+
   const result = await env.DB.prepare(
     `PRAGMA table_info("${table}")`
   ).all();
@@ -136,7 +138,9 @@ async function ensureSchema(env) {
 
     ["review_drafts", "agency_id", "TEXT"],
     ["ai_usage", "agency_id", "TEXT"],
+
     ["plans", "status", "TEXT DEFAULT 'active'"],
+
     ["users", "agency_id", "TEXT"],
     ["users", "email", "TEXT"]
   ];
@@ -152,6 +156,7 @@ async function ensureSchema(env) {
 
 async function getUser(request, env) {
   const auth = request.headers.get("Authorization") || "";
+
   const token = auth.startsWith("Bearer ")
     ? auth.slice(7)
     : "";
@@ -514,8 +519,7 @@ export default {
           user: {
             name: user.name,
             email: user.email,
-            role: user.role,
-            agency_id: user.agency_id
+            role: user.role
           }
         });
       }
@@ -547,8 +551,7 @@ export default {
       if (path === "/api/auth/me" && request.method === "GET") {
         return json({
           success: true,
-          role: user.role,
-          agency_id: user.agency_id
+          role: user.role
         });
       }
 
@@ -562,7 +565,7 @@ export default {
         }
 
         const result = await env.DB.prepare(`
-          SELECT id, name, email, status, created_at
+          SELECT name, email, status, created_at
           FROM agencies
           ORDER BY created_at DESC
         `).all();
@@ -613,27 +616,36 @@ export default {
           return json({ error: "Admin email already exists." }, 409);
         }
 
+        // Agency ID is automatically generated as TEXT
         const agencyId = uid();
-        const adminId = uid();
+
         const passwordHash = await createPasswordHash(password);
+
+        // IMPORTANT:
+        // users.id is INTEGER PRIMARY KEY.
+        // Do not insert UUID into users.id.
+        // SQLite generates the integer ID automatically.
 
         await env.DB.batch([
           env.DB.prepare(`
             INSERT INTO agencies
             (id, name, email, status, created_at)
             VALUES (?, ?, ?, 'active', CURRENT_TIMESTAMP)
-          `).bind(agencyId, name, email),
+          `).bind(
+            agencyId,
+            name,
+            email
+          ),
 
           env.DB.prepare(`
             INSERT INTO users
-            (id, name, email, agency_id, role, password_hash, created_at)
-            VALUES (?, ?, ?, ?, 'agency_admin', ?, CURRENT_TIMESTAMP)
+            (name, email, password_hash, created_at, agency_id, role)
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?, 'agency_admin')
           `).bind(
-            adminId,
             adminName,
             email,
-            agencyId,
-            passwordHash
+            passwordHash,
+            agencyId
           )
         ]);
 
@@ -641,13 +653,11 @@ export default {
           success: true,
           message: "Agency and Admin created successfully.",
           agency: {
-            id: agencyId,
             name,
             email,
             status: "active"
           },
           admin: {
-            id: adminId,
             name: adminName,
             email,
             role: "agency_admin"
@@ -758,7 +768,7 @@ export default {
         }
 
         if (!agencyId) {
-          return json({ error: "Agency ID required." }, 400);
+          return json({ error: "Please select an Agency." }, 400);
         }
 
         const agency = await env.DB.prepare(
@@ -805,6 +815,7 @@ export default {
 
       if (path === "/api/generate" && request.method === "POST") {
         const body = await request.json();
+
         const generatedText = await generateAI(env, body);
         const agencyId = user.agency_id;
 
@@ -938,7 +949,6 @@ export default {
               s.plan_name,
               s.start_date,
               s.end_date,
-              u.agency_id,
               u.name AS user_name,
               u.email AS user_email
             FROM subscriptions s
@@ -1030,14 +1040,7 @@ export default {
 
         return json({
           success: true,
-          message: "Subscription created successfully.",
-          subscription: {
-            id: subscriptionId,
-            user_id: user.user_id,
-            plan_name: plan.name,
-            start_date: start,
-            end_date: end
-          }
+          message: "Subscription created successfully."
         });
       }
 
@@ -1080,7 +1083,7 @@ export default {
         }
 
         const result = await env.DB.prepare(`
-          SELECT id, agency_id, name, email, role, created_at
+          SELECT id, name, email, role, created_at
           FROM users
           WHERE agency_id = ?
           ORDER BY created_at DESC
