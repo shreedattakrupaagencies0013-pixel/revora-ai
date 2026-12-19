@@ -1,6 +1,7 @@
 
 // ============================================
 // REVORA AI - CLOUDFLARE WORKER
+// Professional Google Review QR Landing Page
 // Bindings: DB
 // Secrets: OPENAI_API_KEY, BOOTSTRAP_SECRET
 // ============================================
@@ -446,7 +447,7 @@ STRICT RULES:
 }
 
 // ============================================
-// PUBLIC QR LANDING PAGE
+// PROFESSIONAL GOOGLE REVIEW QR LANDING PAGE
 // ============================================
 
 function publicLanding(business, googleLink, token, keywords = []) {
@@ -455,7 +456,6 @@ function publicLanding(business, googleLink, token, keywords = []) {
 
   try {
     const parsed = new URL(String(googleLink || ""));
-
     if (parsed.protocol === "https:") {
       safeLink = parsed.href;
     }
@@ -464,8 +464,7 @@ function publicLanding(business, googleLink, token, keywords = []) {
   const keywordHTML = keywords.length
     ? keywords.map(k => `
       <label class="keyword">
-        <input type="checkbox"
-          class="keywordCheck"
+        <input type="checkbox" class="keywordCheck"
           value="${escapeHtml(k.keyword)}">
         <span>${escapeHtml(k.keyword)}</span>
       </label>
@@ -476,127 +475,231 @@ function publicLanding(business, googleLink, token, keywords = []) {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#3157d5">
-<title>Revora AI - ${safeName}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Google Review | ${safeName}</title>
 
 <style>
 *{box-sizing:border-box}
 
 body{
   margin:0;
-  font-family:Arial,sans-serif;
-  background:#f3f5fa;
-  color:#202638;
+  font-family:Arial,Helvetica,sans-serif;
+  background:#f5f8ff;
+  color:#172554;
 }
 
 .wrap{
-  max-width:500px;
-  margin:25px auto;
-  padding:15px;
+  max-width:520px;
+  margin:auto;
+  padding:18px 14px 30px;
 }
 
-.card{
-  background:white;
-  padding:24px;
-  border-radius:18px;
-  box-shadow:0 8px 30px #0001;
+.top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:8px 4px 20px;
+  gap:10px;
 }
 
 .brand{
   font-size:23px;
-  font-weight:bold;
-  color:#3157d5;
+  font-weight:800;
+  letter-spacing:-.7px;
+  color:#1769e0;
 }
 
-h2{
-  margin:22px 0 8px;
-  font-size:23px;
-}
-
-.muted{
-  color:#667085;
-  line-height:1.6;
-  font-size:14px;
-}
-
-label{
+.brand small{
   display:block;
+  font-size:10px;
+  color:#667085;
+  font-weight:500;
+  letter-spacing:1.5px;
+  margin-top:3px;
+}
+
+.google-title{
+  font-size:14px;
+  font-weight:700;
+  color:#475467;
+  white-space:nowrap;
+}
+
+.google-title span:nth-child(1){color:#4285F4}
+.google-title span:nth-child(2){color:#EA4335}
+.google-title span:nth-child(3){color:#FBBC05}
+.google-title span:nth-child(4){color:#4285F4}
+.google-title span:nth-child(5){color:#34A853}
+.google-title span:nth-child(6){color:#EA4335}
+
+.card{
+  background:#fff;
+  border:1px solid #e6ecf5;
+  border-radius:24px;
+  padding:23px 19px;
+  box-shadow:0 12px 35px rgba(31,72,140,.07);
+}
+
+.business{
+  text-align:center;
+  padding:10px 0 22px;
+}
+
+.business-icon{
+  width:62px;
+  height:62px;
+  border-radius:20px;
+  margin:0 auto 13px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(135deg,#e7f0ff,#f0f6ff);
+  color:#1769e0;
+  font-size:30px;
   font-weight:bold;
-  margin:18px 0 8px;
 }
 
-select,textarea{
-  width:100%;
-  padding:13px;
-  border:1px solid #d7dce5;
-  border-radius:10px;
-  font:inherit;
-  background:white;
+.business h1{
+  font-size:25px;
+  margin:0 0 8px;
+  line-height:1.25;
+  overflow-wrap:anywhere;
 }
 
-textarea{
-  min-height:130px;
-  resize:vertical;
+.business p{
+  margin:0;
+  color:#667085;
+  font-size:13px;
+}
+
+.divider{
+  height:1px;
+  background:#edf0f5;
+  margin:5px 0 22px;
+}
+
+.heading{
+  font-size:23px;
+  font-weight:800;
+  text-align:center;
+  margin:0 0 9px;
+  letter-spacing:-.6px;
+}
+
+.heading span{color:#1769e0}
+
+.subheading{
+  text-align:center;
+  color:#667085;
+  font-size:14px;
+  line-height:1.6;
+  margin:0 0 24px;
+}
+
+.section-label{
+  font-size:14px;
+  font-weight:700;
+  margin:20px 0 11px;
+  display:block;
 }
 
 .stars{
   display:flex;
+  justify-content:center;
   gap:9px;
-  margin:12px 0;
 }
 
 .star{
-  border:1px solid #ddd;
+  width:49px;
+  height:49px;
+  border:1px solid #dfe5ef;
   background:#fff;
-  border-radius:10px;
-  padding:10px;
-  flex:1;
-  font-size:25px;
-  color:#aaa;
+  border-radius:14px;
+  color:#cbd2df;
+  font-size:29px;
   cursor:pointer;
+  transition:.2s;
 }
 
 .star.active{
-  color:#f5a623;
-  border-color:#f5a623;
-  background:#fff9ed;
+  color:#fbbc04;
+  border-color:#fbbc04;
+  background:#fff9e6;
+  transform:translateY(-2px);
+}
+
+.rating-note{
+  text-align:center;
+  color:#667085;
+  font-size:12px;
+  margin-top:10px;
 }
 
 .keywordList{
   display:grid;
   grid-template-columns:1fr 1fr;
   gap:9px;
-  margin-top:12px;
 }
 
 .keyword{
   display:flex;
   align-items:center;
   gap:8px;
-  padding:11px;
-  border:1px solid #d7dce5;
-  border-radius:10px;
-  margin:0;
-  font-weight:normal;
+  min-height:49px;
+  padding:10px;
+  border:1px solid #dfe7f3;
+  border-radius:13px;
+  background:#fff;
   cursor:pointer;
+  font-size:12px;
+  font-weight:600;
+  color:#344054;
+  transition:.2s;
+  margin:0;
+}
+
+.keyword:has(input:checked){
+  border-color:#4285f4;
+  background:#edf4ff;
+  color:#1558bd;
 }
 
 .keyword input{
-  width:18px;
-  height:18px;
-  accent-color:#3157d5;
+  width:17px;
+  height:17px;
+  accent-color:#1769e0;
+  flex-shrink:0;
+}
+
+select,textarea{
+  width:100%;
+  border:1px solid #dfe5ef;
+  border-radius:13px;
+  padding:14px;
+  font:inherit;
+  font-size:14px;
+  outline:none;
+  background:#fff;
+  color:#172554;
+}
+
+select:focus,textarea:focus{
+  border-color:#4285f4;
+  box-shadow:0 0 0 3px #4285f41c;
 }
 
 .btn{
   width:100%;
+  min-height:52px;
   border:0;
-  border-radius:10px;
+  border-radius:14px;
   padding:14px;
-  font-weight:bold;
   font-size:15px;
-  margin-top:14px;
+  font-weight:700;
   cursor:pointer;
+  margin-top:15px;
+  transition:.2s;
 }
 
 .btn:disabled{
@@ -605,225 +708,288 @@ textarea{
 }
 
 .primary{
-  background:#3157d5;
   color:white;
+  background:linear-gradient(100deg,#4285f4,#1769e0);
+  box-shadow:0 7px 18px #4285f43d;
 }
 
 .secondary{
-  background:#edf1ff;
-  color:#3157d5;
+  color:#1769e0;
+  background:#edf4ff;
+  border:1px solid #d6e5ff;
 }
 
-.google{
-  display:block;
-  text-align:center;
+.google-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
   text-decoration:none;
-  background:#18864b;
-  color:white;
-  padding:14px;
-  border-radius:10px;
-  font-weight:bold;
-  margin-top:14px;
+  background:#fff;
+  color:#1769e0;
+  border:1px solid #cbdcf8;
+  border-radius:14px;
+  padding:16px;
+  margin-top:12px;
+  font-size:14px;
+  font-weight:700;
+  box-shadow:0 5px 15px #1d4ed80d;
 }
 
-#result{
-  display:none;
-  margin-top:18px;
+.google-icon{
+  font-size:23px;
+  font-weight:800;
+  color:#4285F4;
 }
 
 #message{
   font-size:13px;
+  line-height:1.6;
   color:#667085;
-  margin-top:10px;
-  line-height:1.5;
+  text-align:center;
+  margin:13px 0 0;
+}
+
+#result{
+  display:none;
+  margin-top:23px;
+  padding-top:18px;
+  border-top:1px solid #edf0f5;
+}
+
+#reviewText{
+  min-height:155px;
+  line-height:1.7;
+  resize:vertical;
+}
+
+.honesty{
+  background:#f0f6ff;
+  border:1px solid #dceaff;
+  border-radius:13px;
+  padding:13px;
+  color:#475467;
+  font-size:12px;
+  line-height:1.6;
+  margin-top:17px;
 }
 
 .footer{
   text-align:center;
-  font-size:12px;
   color:#98a2b3;
-  margin-top:20px;
+  font-size:11px;
+  margin-top:21px;
+}
+
+@media(max-width:360px){
+  .keywordList{grid-template-columns:1fr}
+  .business h1{font-size:22px}
+  .star{width:44px;height:46px}
+  .card{padding:19px 14px}
 }
 </style>
 </head>
 
 <body>
-
 <div class="wrap">
-<div class="card">
 
-<div class="brand">Revora AI</div>
+  <header class="top">
+    <div class="brand">
+      Revora AI
+      <small>SMART REVIEW EXPERIENCE</small>
+    </div>
 
-<h2>${safeName}</h2>
+    <div class="google-title">
+      <span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span>
+      Review
+    </div>
+  </header>
 
-<p class="muted">
-Your honest feedback matters. Please select your rating and topics.
-Your review should reflect your actual experience.
-</p>
+  <main class="card">
 
-<label>Select Your Rating</label>
+    <section class="business">
+      <div class="business-icon">★</div>
+      <h1>${safeName}</h1>
+      <p>Your feedback helps this business improve.</p>
+    </section>
 
-<div class="stars">
-<button class="star" type="button" data-rating="1" aria-label="1 star">★</button>
-<button class="star" type="button" data-rating="2" aria-label="2 stars">★</button>
-<button class="star" type="button" data-rating="3" aria-label="3 stars">★</button>
-<button class="star" type="button" data-rating="4" aria-label="4 stars">★</button>
-<button class="star" type="button" data-rating="5" aria-label="5 stars">★</button>
-</div>
+    <div class="divider"></div>
 
-<label>Select Keywords / Topics</label>
+    <h2 class="heading">
+      Share Your <span>Experience</span>
+    </h2>
 
-<div class="keywordList">
-${keywordHTML}
-</div>
+    <p class="subheading">
+      Your honest feedback matters. Share your genuine experience with us.
+    </p>
 
-<label>Select Language</label>
+    <label class="section-label">1. Select Your Rating</label>
 
-<select id="language">
-  <option value="Marathi">Marathi</option>
-  <option value="Hindi">Hindi</option>
-  <option value="English">English</option>
-</select>
+    <div class="stars">
+      ${[1,2,3,4,5].map(n => `
+        <button class="star" type="button"
+          data-rating="${n}" aria-label="${n} star">★</button>
+      `).join("")}
+    </div>
 
-<button class="btn primary" id="generate">
-Generate AI Review
-</button>
+    <div class="rating-note" id="ratingNote">
+      Tap to select your rating
+    </div>
 
-<p id="message"></p>
+    <label class="section-label">
+      2. Select Topics (Optional)
+    </label>
 
-<div id="result">
+    <div class="keywordList">
+      ${keywordHTML}
+    </div>
 
-<label>Your Review (Edit before posting)</label>
+    <label class="section-label">3. Choose Your Language</label>
 
-<textarea id="reviewText"></textarea>
+    <select id="language">
+      <option value="Marathi">मराठी (Marathi)</option>
+      <option value="Hindi">हिंदी (Hindi)</option>
+      <option value="English">English</option>
+    </select>
 
-<button class="btn secondary" id="copy">
-Copy Review
-</button>
+    <button class="btn primary" id="generate">
+      ✨ Generate AI Review
+    </button>
 
-${safeLink
-  ? `<a class="google" href="${escapeHtml(safeLink)}" target="_blank" rel="noopener">Continue to Google Review</a>`
-  : `<p class="muted">Google Review link is not configured correctly. Please contact the business.</p>`
-}
+    <p id="message">
+      Select your rating to get started.
+    </p>
 
-</div>
+    <div id="result">
 
-<p class="footer">Powered by Revora AI</p>
+      <label class="section-label">
+        Your Review Template
+      </label>
 
-</div>
+      <textarea id="reviewText"
+        placeholder="Your AI review template will appear here..."></textarea>
+
+      <div class="honesty">
+        Please edit this template using only your real experience.
+        Remove any statement that does not apply to you.
+      </div>
+
+      <button class="btn secondary" id="copy">
+        Copy Review
+      </button>
+
+      ${safeLink
+        ? `<a class="google-btn"
+             href="${escapeHtml(safeLink)}"
+             target="_blank" rel="noopener">
+             <span class="google-icon">G</span>
+             Continue to Google Review →
+           </a>`
+        : `<p class="muted">Google Review link is not configured.</p>`
+      }
+
+    </div>
+
+  </main>
+
+  <footer class="footer">
+    Thank you for sharing your feedback.
+    <br><br>
+    Powered by Revora AI
+  </footer>
+
 </div>
 
 <script>
 const token = ${JSON.stringify(token)};
-
 let rating = 0;
 
-document.querySelectorAll(".star").forEach(button => {
+const stars = document.querySelectorAll(".star");
+const message = document.getElementById("message");
+const generateButton = document.getElementById("generate");
+
+stars.forEach(button => {
   button.addEventListener("click", () => {
     rating = Number(button.dataset.rating);
 
-    document.querySelectorAll(".star").forEach(star => {
+    stars.forEach(star => {
       star.classList.toggle(
         "active",
         Number(star.dataset.rating) <= rating
       );
     });
+
+    document.getElementById("ratingNote").textContent =
+      rating + " out of 5 stars selected";
+
+    message.textContent = "";
   });
 });
 
-document.getElementById("generate").addEventListener("click", async () => {
-
+generateButton.addEventListener("click", async () => {
   const keywords = [
     ...document.querySelectorAll(".keywordCheck:checked")
   ].map(el => el.value);
 
-  const language =
-    document.getElementById("language").value;
-
-  const message =
-    document.getElementById("message");
-
-  const button =
-    document.getElementById("generate");
+  const language = document.getElementById("language").value;
 
   if (!rating) {
-    message.textContent = "Please select your rating.";
+    message.textContent = "Please select your rating first.";
     return;
   }
 
-  button.disabled = true;
-  button.textContent = "Generating...";
-  message.textContent = "AI is preparing your review template...";
+  generateButton.disabled = true;
+  generateButton.textContent = "Generating Your Review...";
+  message.textContent = "Please wait while AI prepares your template.";
 
   try {
-
     const response = await fetch(
       "/r/" + encodeURIComponent(token) + "/generate",
       {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          rating,
-          keywords,
-          language
-        })
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({rating,keywords,language})
       }
     );
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        data.error || "Review generation failed."
-      );
+      throw new Error(data.error || "Review generation failed.");
     }
 
     document.getElementById("reviewText").value = data.review;
-
     document.getElementById("result").style.display = "block";
 
     message.textContent =
-      "Template generated. Please add only details that match your genuine experience.";
+      "Template generated. Please edit it to reflect your genuine experience.";
+
+    document.getElementById("result").scrollIntoView({
+      behavior:"smooth",
+      block:"start"
+    });
 
   } catch (error) {
-
-    message.textContent =
-      error.message || "Something went wrong.";
-
+    message.textContent = error.message || "Something went wrong.";
   } finally {
-
-    button.disabled = false;
-    button.textContent = "Generate AI Review";
-
+    generateButton.disabled = false;
+    generateButton.textContent = "✨ Generate AI Review";
   }
 });
 
 document.getElementById("copy").addEventListener("click", async () => {
-
-  const reviewText =
-    document.getElementById("reviewText");
-
-  const copyButton =
-    document.getElementById("copy");
+  const reviewText = document.getElementById("reviewText");
+  const copyButton = document.getElementById("copy");
 
   try {
-
     await navigator.clipboard.writeText(reviewText.value);
-
     copyButton.textContent = "Copied!";
-
   } catch {
-
     reviewText.select();
-
     const copied = document.execCommand("copy");
-
     copyButton.textContent = copied
       ? "Copied!"
       : "Please copy manually.";
-
   }
 });
 </script>
@@ -906,7 +1072,6 @@ export default {
         }
 
         const input = await body(req);
-
         const rating = Number(input.rating);
 
         if (
@@ -1842,7 +2007,6 @@ export default {
         }
 
         const qrId = uid();
-
         const token = uid().replace(/-/g, "");
 
         const landingUrl =
@@ -2088,7 +2252,6 @@ export default {
         }
 
         const b = await body(req);
-
         const id = uid();
 
         await insertRow(env.DB, "plans", {
@@ -2150,7 +2313,6 @@ export default {
         }
 
         const b = await body(req);
-
         const id = uid();
 
         await insertRow(env.DB, "subscriptions", {
