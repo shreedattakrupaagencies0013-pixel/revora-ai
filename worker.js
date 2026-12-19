@@ -1,3 +1,4 @@
+
 // REVORA AI - Cloudflare Worker
 // Required Binding: DB (D1)
 // Required Secrets: GEMINI_API_KEY, BOOTSTRAP_SECRET
@@ -214,13 +215,7 @@ async function verifyPassword(password, stored) {
   }
 }
 
-async function logActivity(
-  env,
-  agencyId,
-  userId,
-  action,
-  details = ""
-) {
+async function logActivity(env, agencyId, userId, action, details = "") {
   try {
     await insertRow(env.DB, "activity_logs", {
       id: uid(),
@@ -252,9 +247,7 @@ async function createSession(env, {
     super_admin_id: asText(superAdminId),
     agency_id: asText(agencyId),
     role: String(role),
-    expires_at: new Date(
-      Date.now() + 7 * 86400000
-    ).toISOString(),
+    expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
     created_at: now()
   });
 
@@ -294,6 +287,7 @@ async function requireAuth(req, env, roles = []) {
 
   return { auth };
 }
+
 async function gemini(env, prompt) {
   if (!env.GEMINI_API_KEY) {
     throw new Error("GEMINI_API_KEY secret is missing");
@@ -405,7 +399,6 @@ function publicPage(data) {
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${bizName} | Review</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f3f5f9;font-family:Arial,sans-serif;color:#182230}
@@ -431,70 +424,42 @@ textarea{width:100%;min-height:85px;border:1px solid #d0d5dd;border-radius:10px;
 .status{margin-top:12px;color:#b42318;font-size:14px}
 </style>
 </head>
-
 <body>
 <div class="wrap">
 <div class="card">
-
 <h1>${bizName}</h1>
-
 <div class="muted">
 Share your genuine experience. Review drafts are editable suggestions.
 </div>
-
 <h3>Choose your rating</h3>
-
 <div class="stars">
 ${[1,2,3,4,5].map(n =>
   `<button class="star" data-rating="${n}" aria-label="${n} stars">★</button>`
 ).join("")}
 </div>
-
 <label>Your feedback (optional)</label>
-
-<textarea
-id="feedback"
-placeholder="Write your actual experience..."
-></textarea>
-
+<textarea id="feedback" placeholder="Write your actual experience..."></textarea>
 <label>Language</label>
-
 <select id="language">
 <option>English</option>
 <option>Marathi</option>
 <option>Hindi</option>
 </select>
-
 ${keywordOptions
   ? `<h3>Relevant keywords (optional)</h3>
      <div class="chips">${keywordOptions}</div>`
   : ""}
-
-<button class="btn" id="generate">
-Generate 3 AI Drafts
-</button>
-
+<button class="btn" id="generate">Generate 3 AI Drafts</button>
 <div id="status" class="status"></div>
 <div id="drafts"></div>
-
-<a
-class="google"
-id="google"
-href="${link}"
-target="_blank"
-rel="noopener"
-style="display:none"
->
+<a class="google" id="google" href="${link}" target="_blank" rel="noopener" style="display:none">
 Continue to Google Review
 </a>
-
 </div>
-
 <p class="muted" style="text-align:center;font-size:12px">
 Powered by REVORA AI
 </p>
 </div>
-
 <script>
 const token=${JSON.stringify(token)};
 let rating=5;
@@ -502,12 +467,8 @@ let rating=5;
 document.querySelectorAll(".star").forEach(b=>{
   b.onclick=()=>{
     rating=Number(b.dataset.rating);
-
     document.querySelectorAll(".star").forEach(x=>{
-      x.classList.toggle(
-        "active",
-        Number(x.dataset.rating)<=rating
-      );
+      x.classList.toggle("active",Number(x.dataset.rating)<=rating);
     });
   };
 });
@@ -529,19 +490,16 @@ document.getElementById("generate").onclick=async()=>{
   ].map(x=>x.value);
 
   try{
-    const r=await fetch(
-      '/r/'+encodeURIComponent(token)+'/generate',
-      {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          rating,
-          feedback:document.getElementById('feedback').value,
-          language:document.getElementById('language').value,
-          keywords
-        })
-      }
-    );
+    const r=await fetch('/r/'+encodeURIComponent(token)+'/generate',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        rating,
+        feedback:document.getElementById('feedback').value,
+        language:document.getElementById('language').value,
+        keywords
+      })
+    });
 
     const d=await r.json();
 
@@ -583,7 +541,6 @@ document.getElementById("generate").onclick=async()=>{
   }
 };
 </script>
-
 </body>
 </html>`;
 }
@@ -624,50 +581,29 @@ export default {
         const parts = path.split("/").filter(Boolean);
         const token = parts[1];
 
-        if (!token) {
-          return err("QR token missing", 404);
-        }
+        if (!token) return err("QR token missing", 404);
 
         const qr = await getQrByToken(env.DB, token);
 
-        if (!qr) {
-          return err("QR code not found or inactive", 404);
-        }
+        if (!qr) return err("QR code not found or inactive", 404);
 
-        const business = await getBusinessById(
-          env.DB,
-          qr.business_id
-        );
+        const business = await getBusinessById(env.DB, qr.business_id);
 
-        if (!business) {
-          return err("Business not found", 404);
-        }
+        if (!business) return err("Business not found", 404);
 
         if (parts[2] === "generate" && method === "POST") {
           const body = await parseBody(req);
 
-          const rating = Math.max(
-            1,
-            Math.min(5, Number(body.rating || 5))
-          );
-
-          const feedback = String(body.feedback || "")
-            .slice(0, 2000);
-
-          const language = String(body.language || "English")
-            .slice(0, 30);
+          const rating = Math.max(1, Math.min(5, Number(body.rating || 5)));
+          const feedback = String(body.feedback || "").slice(0, 2000);
+          const language = String(body.language || "English").slice(0, 30);
 
           const keywords = Array.isArray(body.keywords)
             ? body.keywords.slice(0, 8).map(x => String(x).slice(0, 80))
             : [];
 
           const templates = await generateTemplates(
-            env,
-            business,
-            feedback,
-            rating,
-            language,
-            keywords
+            env, business, feedback, rating, language, keywords
           );
 
           await insertRow(env.DB, "review_drafts", {
@@ -690,10 +626,7 @@ export default {
             agency_id: asText(business.agency_id)
           }).catch(e => console.error("ai_usage insert:", e));
 
-          return json({
-            ok: true,
-            templates
-          });
+          return json({ ok: true, templates });
         }
 
         if (parts.length === 2 && method === "GET") {
@@ -707,9 +640,7 @@ export default {
           await updateRows(
             env.DB,
             "qr_code_details",
-            {
-              scan_count: Number(qr.scan_count || 0) + 1
-            },
+            { scan_count: Number(qr.scan_count || 0) + 1 },
             "id=?",
             [qr.id]
           ).catch(() => {});
@@ -729,10 +660,7 @@ export default {
       }
 
       // Super Admin bootstrap
-      if (
-        path === "/api/super-admin/bootstrap" &&
-        method === "POST"
-      ) {
+      if (path === "/api/super-admin/bootstrap" && method === "POST") {
         if (
           !env.BOOTSTRAP_SECRET ||
           req.headers.get("X-Bootstrap-Secret") !== env.BOOTSTRAP_SECRET
@@ -750,15 +678,8 @@ export default {
 
         const b = await parseBody(req);
 
-        if (
-          !b.name ||
-          !b.email ||
-          !b.password ||
-          String(b.password).length < 8
-        ) {
-          return err(
-            "name, email and password (minimum 8 characters) required"
-          );
+        if (!b.name || !b.email || !b.password || String(b.password).length < 8) {
+          return err("name, email and password (minimum 8 characters) required");
         }
 
         const id = uid();
@@ -772,11 +693,6 @@ export default {
         });
 
         return json({
-          ok: true,
-          message: "Super Admin created. Login now."
-        });
-      }
-              return json({
           ok: true,
           message: "Super Admin created. Login now."
         });
@@ -796,25 +712,13 @@ export default {
           "SELECT * FROM super_admins WHERE lower(email)=? LIMIT 1"
         ).bind(email).first();
 
-        if (
-          admin &&
-          await verifyPassword(
-            String(b.password),
-            admin.password_hash
-          )
-        ) {
+        if (admin && await verifyPassword(String(b.password), admin.password_hash)) {
           const token = await createSession(env, {
             superAdminId: admin.id,
             role: "super_admin"
           });
 
-          await logActivity(
-            env,
-            null,
-            null,
-            "super_admin_login",
-            email
-          );
+          await logActivity(env, null, null, "super_admin_login", email);
 
           return json({
             ok: true,
@@ -828,13 +732,7 @@ export default {
           "SELECT * FROM users WHERE lower(email)=? LIMIT 1"
         ).bind(email).first();
 
-        if (
-          user &&
-          await verifyPassword(
-            String(b.password),
-            user.password_hash
-          )
-        ) {
+        if (user && await verifyPassword(String(b.password), user.password_hash)) {
           const role = String(user.role || "agency");
 
           const token = await createSession(env, {
@@ -844,11 +742,7 @@ export default {
           });
 
           await logActivity(
-            env,
-            user.agency_id,
-            user.id,
-            "agency_user_login",
-            email
+            env, user.agency_id, user.id, "agency_user_login", email
           );
 
           return json({
@@ -871,20 +765,13 @@ export default {
       const userId = auth?.user_id || null;
 
       if (path === "/api/logout" && method === "POST") {
-        if (!auth) {
-          return err("Login required", 401);
-        }
+        if (!auth) return err("Login required", 401);
 
         await env.DB.prepare(
           "DELETE FROM sessions WHERE token_hash=?"
         ).bind(await sha256(auth.token)).run();
 
-        await logActivity(
-          env,
-          agencyId,
-          userId,
-          "logout"
-        );
+        await logActivity(env, agencyId, userId, "logout");
 
         return json({ ok: true });
       }
@@ -900,27 +787,19 @@ export default {
         });
       }
 
-      // Super Admin: agencies list
+      // Agencies
       if (path === "/api/agencies" && method === "GET") {
-        if (!isSuper) {
-          return err("Super Admin only", 403);
-        }
+        if (!isSuper) return err("Super Admin only", 403);
 
         const r = await env.DB.prepare(
           "SELECT * FROM agencies ORDER BY created_at DESC"
         ).all();
 
-        return json({
-          ok: true,
-          agencies: r.results || []
-        });
+        return json({ ok: true, agencies: r.results || [] });
       }
 
-      // Super Admin: create agency and login user
       if (path === "/api/agencies" && method === "POST") {
-        if (!isSuper) {
-          return err("Super Admin only", 403);
-        }
+        if (!isSuper) return err("Super Admin only", 403);
 
         const b = await parseBody(req);
 
@@ -940,29 +819,21 @@ export default {
           plan: String(b.plan || "Free")
         });
 
-        const userIdNew = await insertRow(env.DB, "users", {
+        const userResult = await insertRow(env.DB, "users", {
           name: String(b.name),
           email,
-          password_hash: await passwordHash(
-            String(b.password)
-          ),
+          password_hash: await passwordHash(String(b.password)),
           created_at: now(),
           agency_id: id,
           role: "agency"
         });
 
-        await logActivity(
-          env,
-          id,
-          null,
-          "agency_created",
-          email
-        );
+        await logActivity(env, id, null, "agency_created", email);
 
         return json({
           ok: true,
           agency_id: id,
-          user: userIdNew
+          user: userResult.meta
         });
       }
 
@@ -972,22 +843,14 @@ export default {
           "SELECT * FROM plans ORDER BY id DESC"
         ).all();
 
-        return json({
-          ok: true,
-          plans: r.results || []
-        });
+        return json({ ok: true, plans: r.results || [] });
       }
 
       if (path === "/api/plans" && method === "POST") {
-        if (!isSuper) {
-          return err("Super Admin only", 403);
-        }
+        if (!isSuper) return err("Super Admin only", 403);
 
         const b = await parseBody(req);
-
-        if (!b.plan_name) {
-          return err("plan_name required");
-        }
+        if (!b.plan_name) return err("plan_name required");
 
         const result = await insertRow(env.DB, "plans", {
           plan_name: String(b.plan_name),
@@ -1000,13 +863,10 @@ export default {
           status: String(b.status || "active")
         });
 
-        return json({
-          ok: true,
-          meta: result.meta
-        });
+        return json({ ok: true, meta: result.meta });
       }
 
-      // Businesses list
+      // Businesses
       if (path === "/api/businesses" && method === "GET") {
         const r = isSuper
           ? await env.DB.prepare(
@@ -1016,13 +876,9 @@ export default {
               "SELECT * FROM businesses WHERE agency_id=? ORDER BY created_at DESC"
             ).bind(String(agencyId)).all();
 
-        return json({
-          ok: true,
-          businesses: r.results || []
-        });
+        return json({ ok: true, businesses: r.results || [] });
       }
 
-      // Create business
       if (path === "/api/businesses" && method === "POST") {
         const b = await parseBody(req);
 
@@ -1033,21 +889,13 @@ export default {
         const result = await insertRow(env.DB, "businesses", {
           user_id: Number(userId) || null,
           business_name: String(b.business_name || b.name),
-          business_category: String(
-            b.business_category || b.category || ""
-          ),
+          business_category: String(b.business_category || b.category || ""),
           address: String(b.address || ""),
-          google_review_link: String(
-            b.google_review_link || ""
-          ),
+          google_review_link: String(b.google_review_link || ""),
           created_at: now(),
-          agency_id: asText(
-            isSuper ? b.agency_id : agencyId
-          ),
+          agency_id: asText(isSuper ? b.agency_id : agencyId),
           name: String(b.business_name || b.name),
-          category: String(
-            b.business_category || b.category || ""
-          ),
+          category: String(b.business_category || b.category || ""),
           contact: String(b.contact || "")
         });
 
@@ -1059,29 +907,19 @@ export default {
           b.business_name || b.name
         );
 
-        return json({
-          ok: true,
-          meta: result.meta
-        });
+        return json({ ok: true, meta: result.meta });
       }
 
       // Business keywords GET
-      if (
-        path === "/api/business-keywords" &&
-        method === "GET"
-      ) {
+      if (path === "/api/business-keywords" && method === "GET") {
         const id = url.searchParams.get("business_id");
-
-        if (!id) {
-          return err("business_id required");
-        }
+        if (!id) return err("business_id required");
 
         const business = await getBusinessById(env.DB, id);
 
         if (
           !business ||
-          (!isSuper &&
-            String(business.agency_id) !== String(agencyId))
+          (!isSuper && String(business.agency_id) !== String(agencyId))
         ) {
           return err("Business not found", 404);
         }
@@ -1090,35 +928,22 @@ export default {
           "SELECT * FROM business_keywords WHERE business_id=? ORDER BY created_at DESC"
         ).bind(Number(id)).all();
 
-        return json({
-          ok: true,
-          keywords: r.results || []
-        });
+        return json({ ok: true, keywords: r.results || [] });
       }
 
       // Business keywords POST
-      if (
-        path === "/api/business-keywords" &&
-        method === "POST"
-      ) {
+      if (path === "/api/business-keywords" && method === "POST") {
         const b = await parseBody(req);
-
-        const business = await getBusinessById(
-          env.DB,
-          b.business_id
-        );
+        const business = await getBusinessById(env.DB, b.business_id);
 
         if (
           !business ||
-          (!isSuper &&
-            String(business.agency_id) !== String(agencyId))
+          (!isSuper && String(business.agency_id) !== String(agencyId))
         ) {
           return err("Business not found", 404);
         }
 
-        const words = Array.isArray(b.keywords)
-          ? b.keywords
-          : [b.keyword];
+        const words = Array.isArray(b.keywords) ? b.keywords : [b.keyword];
 
         for (const word of words.filter(Boolean).slice(0, 100)) {
           await insertRow(env.DB, "business_keywords", {
@@ -1131,14 +956,8 @@ export default {
         }
 
         await logActivity(
-          env,
-          business.agency_id,
-          userId,
-          "keywords_added",
-          {
-            business_id: b.business_id,
-            count: words.length
-          }
+          env, business.agency_id, userId, "keywords_added",
+          { business_id: b.business_id, count: words.length }
         );
 
         return json({ ok: true });
@@ -1147,16 +966,11 @@ export default {
       // AI SEO keyword generation
       if (path === "/api/ai/keywords" && method === "POST") {
         const b = await parseBody(req);
-
-        const business = await getBusinessById(
-          env.DB,
-          b.business_id
-        );
+        const business = await getBusinessById(env.DB, b.business_id);
 
         if (
           !business ||
-          (!isSuper &&
-            String(business.agency_id) !== String(agencyId))
+          (!isSuper && String(business.agency_id) !== String(agencyId))
         ) {
           return err("Business not found", 404);
         }
@@ -1164,13 +978,11 @@ export default {
         const prompt = `Suggest 15 short, relevant local SEO keywords for this Google Business Profile. Business: ${business.business_name}; Category: ${business.business_category}; Address: ${business.address}. Return only a JSON array of strings. No fake claims.`;
 
         const raw = await gemini(env, prompt);
-
         let keywords;
 
         try {
           keywords = JSON.parse(
-            raw.replace(/^```json\s*/i, "")
-               .replace(/\s*```$/, "")
+            raw.replace(/^```json\s*/i, "").replace(/\s*```$/, "")
           );
         } catch {
           keywords = raw
@@ -1201,21 +1013,14 @@ export default {
         }).catch(() => {});
 
         await logActivity(
-          env,
-          business.agency_id,
-          userId,
-          "ai_keywords_generated",
+          env, business.agency_id, userId, "ai_keywords_generated",
           { business_id: b.business_id }
         );
 
-        return json({
-          ok: true,
-          keywords
-        });
+        return json({ ok: true, keywords });
       }
-          // QR creation and listing
-      // qr_code_details is the canonical token table.
 
+      // QR creation and listing
       if (path === "/api/qr-codes" && method === "GET") {
         const r = isSuper
           ? await env.DB.prepare(
@@ -1225,25 +1030,17 @@ export default {
               "SELECT q.*,b.business_name FROM qr_code_details q LEFT JOIN businesses b ON b.id=q.business_id WHERE b.agency_id=? ORDER BY q.created_at DESC"
             ).bind(String(agencyId)).all();
 
-        return json({
-          ok: true,
-          qr_codes: r.results || []
-        });
+        return json({ ok: true, qr_codes: r.results || [] });
       }
 
       // Create QR
       if (path === "/api/qr-codes" && method === "POST") {
         const b = await parseBody(req);
-
-        const business = await getBusinessById(
-          env.DB,
-          b.business_id
-        );
+        const business = await getBusinessById(env.DB, b.business_id);
 
         if (
           !business ||
-          (!isSuper &&
-            String(business.agency_id) !== String(agencyId))
+          (!isSuper && String(business.agency_id) !== String(agencyId))
         ) {
           return err("Business not found", 404);
         }
@@ -1267,15 +1064,10 @@ export default {
           agency_id: asText(business.agency_id),
           business_id: Number(business.id),
           created_at: now()
-        }).catch(e =>
-          console.error("qr_codes auxiliary insert:", e)
-        );
+        }).catch(e => console.error("qr_codes auxiliary insert:", e));
 
         await logActivity(
-          env,
-          business.agency_id,
-          userId,
-          "qr_created",
+          env, business.agency_id, userId, "qr_created",
           { business_id: business.id }
         );
 
@@ -1297,10 +1089,7 @@ export default {
               "SELECT * FROM review_drafts WHERE agency_id=? ORDER BY created_at DESC LIMIT 200"
             ).bind(String(agencyId)).all();
 
-        return json({
-          ok: true,
-          drafts: r.results || []
-        });
+        return json({ ok: true, drafts: r.results || [] });
       }
 
       // Reviews
@@ -1313,10 +1102,7 @@ export default {
               "SELECT r.*,b.business_name FROM reviews r LEFT JOIN businesses b ON b.id=r.business_id WHERE b.agency_id=? ORDER BY r.created_at DESC LIMIT 200"
             ).bind(String(agencyId)).all();
 
-        return json({
-          ok: true,
-          reviews: r.results || []
-        });
+        return json({ ok: true, reviews: r.results || [] });
       }
 
       // Subscriptions
@@ -1329,30 +1115,21 @@ export default {
               "SELECT * FROM subscriptions WHERE agency_id=? ORDER BY created_at DESC"
             ).bind(String(agencyId)).all();
 
-        return json({
-          ok: true,
-          subscriptions: r.results || []
-        });
+        return json({ ok: true, subscriptions: r.results || [] });
       }
 
       if (path === "/api/subscriptions" && method === "POST") {
-        if (!isSuper) {
-          return err("Super Admin only", 403);
-        }
+        if (!isSuper) return err("Super Admin only", 403);
 
         const b = await parseBody(req);
-
         if (!b.user_id || !b.plan_name) {
           return err("user_id and plan_name required");
         }
 
         const start = b.start_date || now().slice(0, 10);
         const days = Number(b.duration_days || 30);
-
         const end = b.end_date ||
-          new Date(
-            Date.now() + days * 86400000
-          ).toISOString().slice(0, 10);
+          new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 
         const result = await insertRow(env.DB, "subscriptions", {
           user_id: Number(b.user_id),
@@ -1364,20 +1141,14 @@ export default {
           agency_id: asText(b.agency_id)
         });
 
-        return json({
-          ok: true,
-          meta: result.meta
-        });
+        return json({ ok: true, meta: result.meta });
       }
 
       // Activity Logs
       if (path === "/api/activity-logs" && method === "GET") {
         const limit = Math.min(
           200,
-          Math.max(
-            1,
-            Number(url.searchParams.get("limit") || 100)
-          )
+          Math.max(1, Number(url.searchParams.get("limit") || 100))
         );
 
         const r = isSuper
@@ -1388,20 +1159,14 @@ export default {
               "SELECT * FROM activity_logs WHERE agency_id=? ORDER BY created_at DESC LIMIT ?"
             ).bind(String(agencyId), limit).all();
 
-        return json({
-          ok: true,
-          logs: r.results || []
-        });
+        return json({ ok: true, logs: r.results || [] });
       }
 
       // AI Usage
       if (path === "/api/ai-usage" && method === "GET") {
         const limit = Math.min(
           200,
-          Math.max(
-            1,
-            Number(url.searchParams.get("limit") || 100)
-          )
+          Math.max(1, Number(url.searchParams.get("limit") || 100))
         );
 
         const r = isSuper
@@ -1412,19 +1177,12 @@ export default {
               "SELECT * FROM ai_usage WHERE agency_id=? ORDER BY created_at DESC LIMIT ?"
             ).bind(String(agencyId), limit).all();
 
-        return json({
-          ok: true,
-          usage: r.results || []
-        });
+        return json({ ok: true, usage: r.results || [] });
       }
 
       // Dashboard Summary
       if (path === "/api/dashboard" && method === "GET") {
-        const count = async (
-          table,
-          where = "",
-          args = []
-        ) => {
+        const count = async (table, where = "", args = []) => {
           const row = await env.DB.prepare(
             `SELECT COUNT(*) AS total FROM "${table}" ${where}`
           ).bind(...args).first();
@@ -1432,27 +1190,14 @@ export default {
           return Number(row?.total || 0);
         };
 
-        const whereBiz = isSuper
-          ? ""
-          : "WHERE agency_id=?";
+        const whereBiz = isSuper ? "" : "WHERE agency_id=?";
+        const argsBiz = isSuper ? [] : [String(agencyId)];
 
-        const argsBiz = isSuper
-          ? []
-          : [String(agencyId)];
-
-        const businesses = await count(
-          "businesses",
-          whereBiz,
-          argsBiz
-        );
+        const businesses = await count("businesses", whereBiz, argsBiz);
 
         const users = isSuper
           ? await count("users")
-          : await count(
-              "users",
-              "WHERE agency_id=?",
-              [String(agencyId)]
-            );
+          : await count("users", "WHERE agency_id=?", [String(agencyId)]);
 
         const qrCount = isSuper
           ? await count("qr_code_details")
@@ -1464,19 +1209,11 @@ export default {
 
         const drafts = isSuper
           ? await count("review_drafts")
-          : await count(
-              "review_drafts",
-              "WHERE agency_id=?",
-              [String(agencyId)]
-            );
+          : await count("review_drafts", "WHERE agency_id=?", [String(agencyId)]);
 
         const usage = isSuper
           ? await count("ai_usage")
-          : await count(
-              "ai_usage",
-              "WHERE agency_id=?",
-              [String(agencyId)]
-            );
+          : await count("ai_usage", "WHERE agency_id=?", [String(agencyId)]);
 
         return json({
           ok: true,
@@ -1496,10 +1233,7 @@ export default {
           "SELECT * FROM user_settings WHERE user_id=? LIMIT 1"
         ).bind(Number(userId)).first();
 
-        return json({
-          ok: true,
-          settings: r || null
-        });
+        return json({ ok: true, settings: r || null });
       }
 
       // User Settings UPDATE
@@ -1530,8 +1264,7 @@ export default {
             user_id: Number(userId),
             language: String(b.language || "English"),
             theme: String(b.theme || "light"),
-            notification_enabled:
-              b.notification_enabled === false ? 0 : 1,
+            notification_enabled: b.notification_enabled === false ? 0 : 1,
             created_at: now()
           });
         }
@@ -1541,18 +1274,13 @@ export default {
 
       // Users List - Super Admin Only
       if (path === "/api/users" && method === "GET") {
-        if (!isSuper) {
-          return err("Super Admin only", 403);
-        }
+        if (!isSuper) return err("Super Admin only", 403);
 
         const r = await env.DB.prepare(
           "SELECT id,name,email,created_at,agency_id,role FROM users ORDER BY created_at DESC"
         ).all();
 
-        return json({
-          ok: true,
-          users: r.results || []
-        });
+        return json({ ok: true, users: r.results || [] });
       }
 
       return err("Route not found", 404);
