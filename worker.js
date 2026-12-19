@@ -147,10 +147,10 @@ async function getSession(req, env) {
 
   return await env.DB.prepare(`
     SELECT id, user_id, super_admin_id,
-           agency_id, role, expire_at
+           agency_id, role, expires_at
     FROM sessions
     WHERE token_hash = ?
-      AND expire_at > datetime('now')
+      AND expires_at > datetime('now')
     LIMIT 1
   `).bind(tokenHash).first();
 }
@@ -289,7 +289,7 @@ async function handleLogin(req, env) {
   await env.DB.prepare(`
     INSERT INTO sessions
     (id, token_hash, user_id, super_admin_id,
-     agency_id, role, expire_at, created_at)
+     agency_id, role, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, datetime('now', '+7 days'), CURRENT_TIMESTAMP)
   `).bind(
     uid(),
