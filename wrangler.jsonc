@@ -4,24 +4,22 @@
   "name": "revora-ai",
   "main": "worker.js",
   "compatibility_date": "2026-12-18",
-
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "revora - db - 0013",
       "database_id": "b2bb9474-439e-4581-bc8a-5b3e0ce5cc25"
     }
-  ]
-}
-"observability": {
-  "logs": {
-    "enabled": true,
-    "invocation_logs": true
+  ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
   }
 }
