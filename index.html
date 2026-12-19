@@ -48,6 +48,9 @@ label{font-size:13px;font-weight:600}
 .result-text{white-space:pre-wrap;line-height:1.7;background:#f8f9ff;padding:15px;border-radius:8px}
 .action-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .action-row button{width:auto}
+.keyword-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}
+.keyword-option{display:flex;align-items:center;gap:8px;font-weight:normal!important}
+.keyword-option input{width:18px;height:18px;margin:0;flex-shrink:0}
 @media(max-width:760px){
 .app{display:block}
 .sidebar{width:100%;padding:12px}
@@ -64,15 +67,13 @@ label{font-size:13px;font-weight:600}
 <div class="login-box">
 <div class="logo">REVORA AI</div>
 <div class="subtitle">Smart Reviews & Agency Dashboard</div>
-<div id="loginForm">
 <h2>Admin Login</h2>
 <label>Email Address</label>
-<input id="loginEmail" type="email" placeholder="Enter email" autocomplete="username" value="shreedattakrupaagencies0013@gmail.com">
+<input id="loginEmail" type="email" placeholder="Enter email" autocomplete="username">
 <label>Password</label>
 <input id="loginPassword" type="password" placeholder="Enter password" autocomplete="current-password">
 <button class="primary" onclick="login()">Login</button>
 <p id="loginMessage" class="message"></p>
-</div>
 </div>
 </div>
 
@@ -91,7 +92,6 @@ label{font-size:13px;font-weight:600}
 <button onclick="openPage('subscription',this,'Subscription')">▤ Subscription</button>
 <button onclick="openPage('settings',this,'User Settings')">⚙ User Settings</button>
 <button onclick="openPage('users',this,'Users')">♙ Users</button>
-<button onclick="openPage('sqlite',this,'SQLite Sequence')">▤ SQLite Sequence</button>
 </div>
 </aside>
 
@@ -124,13 +124,13 @@ label{font-size:13px;font-weight:600}
 <div class="card">
 <h3>Create New Agency</h3>
 <label>Agency Name</label>
-<input id="agencyName" placeholder="Enter Agency Name">
+<input id="agencyName" placeholder="Agency Name">
 <label>Admin Name</label>
-<input id="agencyAdminName" placeholder="Enter Admin Name">
-<label>Admin Login Email</label>
-<input id="agencyEmail" type="email" placeholder="Enter Admin Email">
+<input id="agencyAdminName" placeholder="Admin Name">
+<label>Admin Email</label>
+<input id="agencyEmail" type="email" placeholder="Admin Email">
 <label>Admin Password</label>
-<input id="agencyPassword" type="password" placeholder="Minimum 12 characters">
+<input id="agencyPassword" type="password" placeholder="Password">
 <button class="primary" onclick="addAgency()">Create Agency</button>
 <p id="agencyMessage" class="message"></p>
 </div>
@@ -178,9 +178,9 @@ label{font-size:13px;font-weight:600}
 <section id="qr" class="page">
 <h2>QR Code Generator</h2>
 <div class="card">
-<p class="small">प्रत्येक Business साठी स्वतंत्र Review QR तयार करा.</p>
+<p class="small">Generate a separate QR code for each business.</p>
 <label>Select Business</label>
-<select id="qrBusiness"><option value="">Loading businesses...</option></select>
+<select id="qrBusiness"><option value="">Select Business</option></select>
 <button class="primary" onclick="createQR()">Generate QR Code</button>
 <p id="qrMessage" class="message"></p>
 <div id="qrResult" class="hidden">
@@ -203,18 +203,12 @@ label{font-size:13px;font-weight:600}
 <section id="keywords" class="page">
 <h2>SEO Keywords & AI Suggestions</h2>
 <div class="card">
-<p class="small">Business साठी Keywords टाका. AI ग्राहकांना त्यांच्या खऱ्या अनुभवावर आधारित स्वतःचे Review लिहिण्यासाठी neutral prompts देईल.</p>
+<p class="small">Choose multiple keywords or add your own custom keywords.</p>
+
 <label>Select Business</label>
-<select id="keywordBusiness"><option value="">Loading businesses...</option></select>
-<label>SEO Keywords (comma separated)</label>
-<textarea id="keywordInput" placeholder="Example: Pure Veg Restaurant, Family Dining, Fresh Food, Best Service"></textarea>
-<label>Language</label>
-<select id="keywordLanguage">
-<option value="Marathi">Marathi</option>
-<option value="Hindi">Hindi</option>
-<option value="English">English</option>
-</select>
-<label>Star Rating</label>
+<select id="keywordBusiness"><option value="">Select Business</option></select>
+
+<label>Rating</label>
 <select id="keywordRating">
 <option value="5">★★★★★ 5 Star</option>
 <option value="4">★★★★ 4 Star</option>
@@ -222,12 +216,40 @@ label{font-size:13px;font-weight:600}
 <option value="2">★★ 2 Star</option>
 <option value="1">★ 1 Star</option>
 </select>
+
+<label>Choose Keywords (Multiple Selection)</label>
+<div class="keyword-grid">
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Business Category">Business Category</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Location">Location</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Service">Service</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Product">Product</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Quality">Quality</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Customer Service">Customer Service</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Price">Price</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Ambience">Ambience</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Food Taste">Food Taste</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Cleanliness">Cleanliness</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Staff Behaviour">Staff Behaviour</label>
+<label class="keyword-option"><input type="checkbox" class="seoKeyword" value="Value for Money">Value for Money</label>
+</div>
+
+<label>Custom Keywords</label>
+<textarea id="customKeywords" placeholder="Example: Best Restaurant in Sangli, Pure Veg Thali, Family Restaurant"></textarea>
+
+<label>Language</label>
+<select id="keywordLanguage">
+<option value="Marathi">Marathi</option>
+<option value="Hindi">Hindi</option>
+<option value="English">English</option>
+</select>
+
 <button class="primary" onclick="generateKeywords()">Generate AI Suggestions</button>
 <p id="keywordMessage" class="message"></p>
+
 <div id="keywordResult" class="hidden">
 <h3>AI Suggestions</h3>
 <div id="suggestionText" class="result-text"></div>
-<p class="small">सूचना: ग्राहकाने फक्त स्वतःचा खरा अनुभव आणि सत्य माहितीच वापरावी. Rating किंवा review मजकूर बनावट तयार करू नये.</p>
+<p class="small">Use only genuine customer experiences. Do not publish fabricated reviews.</p>
 </div>
 </div>
 </section>
@@ -235,9 +257,9 @@ label{font-size:13px;font-weight:600}
 <section id="plans" class="page">
 <h2>Plans Management</h2>
 <div class="card" id="addPlanCard">
-<h3>Create Plan (Super Admin)</h3>
+<h3>Create Plan</h3>
 <input id="planName" placeholder="Plan Name">
-<input id="planPrice" type="number" min="0" placeholder="Price (INR)">
+<input id="planPrice" type="number" min="0" placeholder="Price">
 <input id="planDays" type="number" min="1" placeholder="Duration in days">
 <input id="planLimit" type="number" min="0" placeholder="AI usage limit">
 <button class="primary" onclick="addPlan()">Create Plan</button>
@@ -270,7 +292,6 @@ label{font-size:13px;font-weight:600}
 <div class="card">
 <p>Logged in account</p>
 <div id="accountInfo"></div>
-<p class="small">Account preferences and profile editing will be connected in a future backend update.</p>
 </div>
 </section>
 
@@ -279,14 +300,6 @@ label{font-size:13px;font-weight:600}
 <div class="card">
 <button class="secondary" onclick="loadUsers()">Refresh Users</button>
 <div id="usersList" class="table-wrap"></div>
-</div>
-</section>
-
-<section id="sqlite" class="page">
-<h2>SQLite Sequence</h2>
-<div class="card">
-<p>Database table and record sequence information.</p>
-<p class="small">This feature requires a dedicated database inspection API.</p>
 </div>
 </section>
 
@@ -315,7 +328,7 @@ async function api(path,options={}){
  try{
   response=await fetch(API+path,{...options,headers});
  }catch(e){
-  throw new Error("Network error. Please check Worker URL and internet connection.");
+  throw new Error("Network error. Check internet connection.");
  }
  let data={};
  try{data=await response.json()}catch(e){}
@@ -327,17 +340,25 @@ function showLogin(){
  document.getElementById("loginScreen").classList.remove("hidden");
  document.getElementById("dashboard").classList.add("hidden");
 }
+
 function showDashboard(){
  document.getElementById("loginScreen").classList.add("hidden");
  document.getElementById("dashboard").classList.remove("hidden");
- document.getElementById("roleText").textContent=currentUser?String(currentUser.role||"Admin").replace("_"," ").toUpperCase():"Admin";
- document.getElementById("accountInfo").textContent=currentUser?(currentUser.name||"Admin")+" | "+(currentUser.email||""):"";
+
+ document.getElementById("roleText").textContent=
+ currentUser?String(currentUser.role||"Admin").replace("_"," ").toUpperCase():"Admin";
+
+ document.getElementById("accountInfo").textContent=
+ currentUser?(currentUser.name||"Admin")+" | "+(currentUser.email||""):"";
+
  const isSuper=currentUser&&currentUser.role==="super_admin";
+
  document.getElementById("agencyCard").classList.toggle("hidden",!isSuper);
  document.getElementById("revenueCard").classList.toggle("hidden",!isSuper);
  document.getElementById("agencyNav").classList.toggle("hidden",!isSuper);
  document.getElementById("businessAgencyWrap").classList.toggle("hidden",!isSuper);
  document.getElementById("addPlanCard").classList.toggle("hidden",!isSuper);
+
  loadDashboard();
  loadBusinesses();
  if(isSuper)loadAgencies();
@@ -347,10 +368,20 @@ async function login(){
  const message=document.getElementById("loginMessage");
  const email=document.getElementById("loginEmail").value.trim();
  const password=document.getElementById("loginPassword").value;
- if(!email||!password){message.textContent="Email and password required.";return;}
+
+ if(!email||!password){
+  message.textContent="Email and password required.";
+  return;
+ }
+
  message.textContent="Logging in...";
+
  try{
-  const data=await api("/auth/login",{method:"POST",body:JSON.stringify({email,password})});
+  const data=await api("/auth/login",{
+   method:"POST",
+   body:JSON.stringify({email,password})
+  });
+
   const user=data.user||{
    role:data.role,
    name:data.name,
@@ -358,14 +389,22 @@ async function login(){
    agency_id:data.agency_id,
    agency_name:data.agency_name
   };
-  if(!data.token||!user.role)throw new Error("Invalid login response from server.");
+
+  if(!data.token||!user.role)throw new Error("Invalid login response.");
+
   token=data.token;
   currentUser=user;
+
   localStorage.setItem("revoraToken",token);
   localStorage.setItem("revoraUser",JSON.stringify(currentUser));
+
   message.textContent="";
   showDashboard();
- }catch(e){message.className="message";message.textContent=e.message;}
+
+ }catch(e){
+  message.className="message";
+  message.textContent=e.message;
+ }
 }
 
 async function logout(){
@@ -381,9 +420,12 @@ async function logout(){
 function openPage(id,button,title){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  document.getElementById(id).classList.add("active");
+
  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
  button.classList.add("active");
+
  document.getElementById("pageTitle").textContent=title;
+
  if(id==="overview")loadDashboard();
  if(id==="agencies")loadAgencies();
  if(id==="ai")loadAI();
@@ -401,14 +443,20 @@ function escapeHTML(value){
  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
+
 function table(headers,rows){
  if(!rows||!rows.length)return "<p>No records found.</p>";
- return "<table><thead><tr>"+headers.map(h=>"<th>"+escapeHTML(h)+"</th>").join("")+"</tr></thead><tbody>"+
+
+ return "<table><thead><tr>"+
+ headers.map(h=>"<th>"+escapeHTML(h)+"</th>").join("")+
+ "</tr></thead><tbody>"+
  rows.map(row=>"<tr>"+row.map(v=>"<td>"+escapeHTML(v==null?"":String(v))+"</td>").join("")+"</tr>").join("")+
  "</tbody></table>";
 }
+
 function showError(id,error){
- document.getElementById(id).innerHTML="<p class='message'>"+escapeHTML(error.message)+"</p>";
+ document.getElementById(id).innerHTML=
+ "<p class='message'>"+escapeHTML(error.message)+"</p>";
 }
 
 async function loadDashboard(){
@@ -426,56 +474,98 @@ async function loadDashboard(){
 async function loadAgencies(){
  const box=document.getElementById("agencyList");
  box.textContent="Loading...";
+
  try{
   const d=await api("/agencies");
   agencyCache=d.agencies||[];
-  box.innerHTML=table(["Agency Name","Admin Email","Status","Created Date"],agencyCache.map(a=>[a.name,a.email,a.status,a.created_at]));
+
+  box.innerHTML=table(
+   ["Agency Name","Admin Email","Status","Created Date"],
+   agencyCache.map(a=>[a.name,a.email,a.status,a.created_at])
+  );
+
   const select=document.getElementById("businessAgency");
-  select.innerHTML='<option value="">Select Agency</option>'+agencyCache.map(a=>'<option value="'+escapeHTML(a.id)+'">'+escapeHTML(a.name)+'</option>').join("");
+  select.innerHTML='<option value="">Select Agency</option>'+
+   agencyCache.map(a=>'<option value="'+escapeHTML(a.id)+'">'+escapeHTML(a.name)+'</option>').join("");
+
   document.getElementById("statAgencies").textContent=agencyCache.length;
+
  }catch(e){showError("agencyList",e)}
 }
 
 async function addAgency(){
  const msg=document.getElementById("agencyMessage");
+
  const name=document.getElementById("agencyName").value.trim();
  const adminName=document.getElementById("agencyAdminName").value.trim();
  const email=document.getElementById("agencyEmail").value.trim();
  const password=document.getElementById("agencyPassword").value;
- if(!name||!adminName||!email||password.length<8){msg.textContent="Please fill all fields. Password must be at least 8 characters.";return;}
+
+ if(!name||!adminName||!email||password.length<8){
+  msg.textContent="Please fill all fields. Password must be at least 8 characters.";
+  return;
+ }
+
  msg.textContent="Creating agency...";
+
  try{
-  const d=await api("/agencies",{method:"POST",body:JSON.stringify({name,email,admin_name:adminName,password})});
-  msg.className="message success";msg.textContent=d.message||"Agency created successfully.";
-  ["agencyName","agencyAdminName","agencyEmail","agencyPassword"].forEach(id=>document.getElementById(id).value="");
-  await loadAgencies();await loadDashboard();
- }catch(e){msg.className="message";msg.textContent=e.message;}
+  const d=await api("/agencies",{
+   method:"POST",
+   body:JSON.stringify({name,email,admin_name:adminName,password})
+  });
+
+  msg.className="message success";
+  msg.textContent=d.message||"Agency created successfully.";
+
+  ["agencyName","agencyAdminName","agencyEmail","agencyPassword"].forEach(id=>{
+   document.getElementById(id).value="";
+  });
+
+  await loadAgencies();
+  await loadDashboard();
+
+ }catch(e){
+  msg.className="message";
+  msg.textContent=e.message;
+ }
 }
 
 async function loadBusinesses(){
  try{
   const d=await api("/businesses");
   businessCache=d.businesses||[];
-  const rows=businessCache.map(b=>[b.name||b.business_name,b.category||b.business_category,b.contact,b.google_review_link]);
-  document.getElementById("businessList").innerHTML=table(["Name","Category","Contact","Google Review Link"],rows);
+
+  document.getElementById("businessList").innerHTML=table(
+   ["Name","Category","Contact","Google Review Link"],
+   businessCache.map(b=>[
+    b.name||b.business_name,
+    b.category||b.business_category,
+    b.contact,
+    b.google_review_link
+   ])
+  );
+
   fillBusinessSelectors();
+
  }catch(e){
-  const box=document.getElementById("businessList");
-  if(box)showError("businessList",e);
+  showError("businessList",e);
  }
 }
 
 function fillBusinessSelectors(){
- const options='<option value="">Select Business</option>'+businessCache.map(b=>{
+ const options='<option value="">Select Business</option>'+
+ businessCache.map(b=>{
   const name=b.name||b.business_name||"Business";
   return '<option value="'+escapeHTML(b.id)+'">'+escapeHTML(name)+'</option>';
  }).join("");
+
  document.getElementById("qrBusiness").innerHTML=options;
  document.getElementById("keywordBusiness").innerHTML=options;
 }
 
 async function addBusiness(){
  const msg=document.getElementById("businessMessage");
+
  try{
   const data={
    name:document.getElementById("businessName").value.trim(),
@@ -483,170 +573,383 @@ async function addBusiness(){
    category:document.getElementById("businessCategory").value.trim(),
    contact:document.getElementById("businessContact").value.trim()
   };
+
   if(currentUser.role==="super_admin"){
    const selectedAgency=document.getElementById("businessAgency").value;
-   if(!selectedAgency){msg.textContent="Please select an Agency.";return;}
+   if(!selectedAgency){
+    msg.textContent="Please select an Agency.";
+    return;
+   }
    data.agency_id=selectedAgency;
   }
-  const d=await api("/businesses",{method:"POST",body:JSON.stringify(data)});
-  msg.className="message success";msg.textContent=d.message||"Business saved.";
-  ["businessName","businessLink","businessCategory","businessContact"].forEach(id=>document.getElementById(id).value="");
-  await loadBusinesses();await loadDashboard();
- }catch(e){msg.className="message";msg.textContent=e.message;}
+
+  const d=await api("/businesses",{
+   method:"POST",
+   body:JSON.stringify(data)
+  });
+
+  msg.className="message success";
+  msg.textContent=d.message||"Business saved.";
+
+  ["businessName","businessLink","businessCategory","businessContact"].forEach(id=>{
+   document.getElementById(id).value="";
+  });
+
+  await loadBusinesses();
+  await loadDashboard();
+
+ }catch(e){
+  msg.className="message";
+  msg.textContent=e.message;
+ }
 }
 
 // QR GENERATOR
 async function createQR(){
  const msg=document.getElementById("qrMessage");
  const businessId=document.getElementById("qrBusiness").value;
- if(!businessId){msg.textContent="Please select a Business.";return;}
+
+ if(!businessId){
+  msg.textContent="Please select a Business.";
+  return;
+ }
+
  const business=businessCache.find(x=>String(x.id)===String(businessId));
- if(!business){msg.textContent="Business not found. Refresh businesses.";return;}
+
+ if(!business){
+  msg.textContent="Business not found. Refresh businesses.";
+  return;
+ }
+
  const payload={business_id:Number(businessId)};
- if(currentUser.role==="super_admin")payload.agency_id=business.agency_id;
+
+ if(currentUser.role==="super_admin"){
+  payload.agency_id=business.agency_id;
+ }
+
  msg.textContent="Generating QR Code...";
  document.getElementById("qrResult").classList.add("hidden");
+
  try{
-  const d=await api("/qr",{method:"POST",body:JSON.stringify(payload)});
-  if(!d.landing_url)throw new Error("QR link was not returned by server.");
-  latestQRUrl=d.landing_url;
-  if(typeof QRCode==="undefined")throw new Error("QR library could not load. Check internet connection.");
+  const d=await api("/qr",{
+   method:"POST",
+   body:JSON.stringify(payload)
+  });
+
+  const url=String(d.landing_url||"").trim();
+
+  if(!url||!/^https:\/\/.+/i.test(url)){
+   throw new Error("Invalid QR landing URL returned by server.");
+  }
+
+  latestQRUrl=url;
+
+  if(typeof QRCode==="undefined"){
+   throw new Error("QR library could not load. Check internet connection.");
+  }
+
   const target=document.getElementById("qrCanvas");
   target.innerHTML="";
-  new QRCode(target,{text:latestQRUrl,width:220,height:220,colorDark:"#172554",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
-  document.getElementById("qrBusinessName").textContent=d.business_name||business.name||business.business_name;
+
+  new QRCode(target,{
+   text:url,
+   width:400,
+   height:400,
+   colorDark:"#000000",
+   colorLight:"#ffffff",
+   correctLevel:QRCode.CorrectLevel.M
+  });
+
+  document.getElementById("qrBusinessName").textContent=
+   d.business_name||business.name||business.business_name||"Business";
+
   const link=document.getElementById("qrLink");
-  link.href=latestQRUrl;link.textContent=latestQRUrl;
+  link.href=url;
+  link.textContent=url;
+
   document.getElementById("qrResult").classList.remove("hidden");
-  msg.className="message success";msg.textContent="QR Code generated successfully.";
-  await loadQRs();await loadDashboard();
- }catch(e){msg.className="message";msg.textContent=e.message;}
+
+  msg.className="message success";
+  msg.textContent="QR Code generated successfully.";
+
+  await loadQRs();
+  await loadDashboard();
+
+ }catch(e){
+  msg.className="message";
+  msg.textContent=e.message;
+ }
 }
 
 function downloadQR(){
  const canvas=document.querySelector("#qrCanvas canvas");
- const img=document.querySelector("#qrCanvas img");
- let dataUrl="";
- if(canvas)dataUrl=canvas.toDataURL("image/png");
- else if(img)dataUrl=img.src;
- if(!dataUrl){alert("QR code not ready. Please generate again.");return;}
+
+ if(!canvas){
+  alert("QR Code not ready. Generate again.");
+  return;
+ }
+
+ const output=document.createElement("canvas");
+ output.width=480;
+ output.height=480;
+
+ const ctx=output.getContext("2d");
+ ctx.fillStyle="#ffffff";
+ ctx.fillRect(0,0,480,480);
+ ctx.drawImage(canvas,40,40,400,400);
+
  const a=document.createElement("a");
- a.href=dataUrl;a.download="revora-ai-qr.png";
- document.body.appendChild(a);a.click();a.remove();
+ a.href=output.toDataURL("image/png");
+ a.download="Revora-AI-QR.png";
+
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
 }
+
 async function copyQRLink(){
  if(!latestQRUrl)return;
- try{await navigator.clipboard.writeText(latestQRUrl);alert("QR link copied.");}
- catch(e){prompt("Copy QR link:",latestQRUrl);}
+
+ try{
+  await navigator.clipboard.writeText(latestQRUrl);
+  alert("QR link copied.");
+ }catch(e){
+  prompt("Copy QR link:",latestQRUrl);
+ }
 }
 
 async function loadQRs(){
  const box=document.getElementById("qrList");
  if(!box)return;
+
  box.textContent="Loading...";
+
  try{
   const d=await api("/qr");
   const list=d.qr_codes||[];
-  box.innerHTML=table(["Business","QR Link","Scans","Status","Created"],list.map(q=>[
-   q.business_name||"Business",
-   q.landing_url||"",
-   q.scan_count||0,
-   q.qr_status||"active",
-   q.created_at||""
-  ]));
+
+  box.innerHTML=table(
+   ["Business","QR Link","Scans","Status","Created"],
+   list.map(q=>[
+    q.business_name||"Business",
+    q.landing_url||"",
+    q.scan_count||0,
+    q.qr_status||"active",
+    q.created_at||""
+   ])
+  );
+
  }catch(e){showError("qrList",e)}
 }
 
-// AI KEYWORD SUGGESTIONS
+// SEO KEYWORDS AND AI SUGGESTIONS
 async function generateKeywords(){
+
  const msg=document.getElementById("keywordMessage");
+
  const businessId=document.getElementById("keywordBusiness").value;
- const keywords=document.getElementById("keywordInput").value.trim();
  const language=document.getElementById("keywordLanguage").value;
  const rating=Number(document.getElementById("keywordRating").value);
- if(!businessId){msg.textContent="Please select a Business.";return;}
- if(!keywords){msg.textContent="Please enter SEO keywords.";return;}
- const business=businessCache.find(x=>String(x.id)===String(businessId));
- if(!business){msg.textContent="Business not found. Refresh businesses.";return;}
- const payload={business_id:Number(businessId),keywords,rating,language};
- if(currentUser.role==="super_admin")payload.agency_id=business.agency_id;
- msg.textContent="Generating AI suggestions...";
+
+ const selectedKeywords=Array.from(
+  document.querySelectorAll(".seoKeyword:checked")
+ ).map(item=>item.value);
+
+ const customText=document.getElementById("customKeywords").value.trim();
+
+ const customList=customText
+  ?customText.split(",").map(x=>x.trim()).filter(Boolean)
+  :[];
+
+ const keywords=[...new Set([...selectedKeywords,...customList])];
+
+ if(!businessId){
+  msg.textContent="Please select a Business.";
+  return;
+ }
+
+ if(keywords.length===0){
+  msg.textContent="Please select or enter at least one keyword.";
+  return;
+ }
+
+ const business=businessCache.find(
+  x=>String(x.id)===String(businessId)
+ );
+
+ if(!business){
+  msg.textContent="Business not found. Refresh businesses.";
+  return;
+ }
+
+ const payload={
+  business_id:Number(businessId),
+  keywords:keywords,
+  rating:rating,
+  language:language
+ };
+
+ if(currentUser.role==="super_admin"){
+  payload.agency_id=business.agency_id;
+ }
+
+ msg.textContent="Generating AI Suggestions...";
  document.getElementById("keywordResult").classList.add("hidden");
+
  try{
-  const d=await api("/ai/generate",{method:"POST",body:JSON.stringify(payload)});
-  document.getElementById("suggestionText").textContent=d.suggestions||"No suggestions returned.";
+  const d=await api("/ai/generate",{
+   method:"POST",
+   body:JSON.stringify(payload)
+  });
+
+  document.getElementById("suggestionText").textContent=
+   d.suggestions||"No suggestions returned.";
+
   document.getElementById("keywordResult").classList.remove("hidden");
+
   msg.className="message success";
-  msg.textContent=d.note||"AI suggestions generated.";
+  msg.textContent=d.note||"AI Suggestions generated successfully.";
+
   await loadDashboard();
- }catch(e){msg.className="message";msg.textContent=e.message;}
+
+ }catch(e){
+  msg.className="message";
+  msg.textContent=e.message;
+ }
 }
 
 async function loadAI(){
- const box=document.getElementById("aiResult");box.textContent="Loading...";
+ const box=document.getElementById("aiResult");
+ box.textContent="Loading...";
+
  try{
   const d=await api("/ai-usage");
-  box.innerHTML=table(["Agency ID","Business ID","Requests","Created"],(d.usage||[]).map(x=>[x.agency_id,x.business_id,x.request_count,x.created_at]));
+
+  box.innerHTML=table(
+   ["Agency ID","Business ID","Requests","Created"],
+   (d.usage||[]).map(x=>[
+    x.agency_id,
+    x.business_id,
+    x.request_count,
+    x.created_at
+   ])
+  );
+
  }catch(e){showError("aiResult",e)}
 }
 
 async function loadPlans(){
- const box=document.getElementById("plansList");box.textContent="Loading...";
+ const box=document.getElementById("plansList");
+ box.textContent="Loading...";
+
  try{
   const d=await api("/plans");
-  box.innerHTML=table(["Plan","Price","Duration (days)","AI Limit","Status"],(d.plans||[]).map(p=>[p.name,"₹"+p.price,p.duration_days,p.ai_limit,p.status]));
+
+  box.innerHTML=table(
+   ["Plan","Price","Duration","AI Limit","Status"],
+   (d.plans||[]).map(p=>[
+    p.name,"₹"+p.price,p.duration_days,p.ai_limit,p.status
+   ])
+  );
+
  }catch(e){showError("plansList",e)}
 }
+
 async function addPlan(){
  const msg=document.getElementById("planMessage");
+
  try{
-  const d=await api("/plans",{method:"POST",body:JSON.stringify({
-   name:document.getElementById("planName").value,
-   price:Number(document.getElementById("planPrice").value),
-   duration_days:Number(document.getElementById("planDays").value||30),
-   ai_limit:Number(document.getElementById("planLimit").value||0)
-  })});
-  msg.className="message success";msg.textContent=d.message||"Plan created.";
+  const d=await api("/plans",{
+   method:"POST",
+   body:JSON.stringify({
+    name:document.getElementById("planName").value,
+    price:Number(document.getElementById("planPrice").value),
+    duration_days:Number(document.getElementById("planDays").value||30),
+    ai_limit:Number(document.getElementById("planLimit").value||0)
+   })
+  });
+
+  msg.className="message success";
+  msg.textContent=d.message||"Plan created.";
   await loadPlans();
- }catch(e){msg.className="message";msg.textContent=e.message;}
+
+ }catch(e){
+  msg.className="message";
+  msg.textContent=e.message;
+ }
 }
 
 async function loadReviews(){
- const box=document.getElementById("reviewsList");box.textContent="Loading...";
+ const box=document.getElementById("reviewsList");
+ box.textContent="Loading...";
+
  try{
   const d=await api("/reviews");
-  box.innerHTML=table(["Business ID","Rating","Language","Review Draft","Date"],(d.reviews||[]).map(r=>[r.business_id,r.rating,r.language,r.draft,r.created_at]));
+
+  box.innerHTML=table(
+   ["Business ID","Rating","Language","Review Draft","Date"],
+   (d.reviews||[]).map(r=>[
+    r.business_id,r.rating,r.language,r.draft,r.created_at
+   ])
+  );
+
  }catch(e){showError("reviewsList",e)}
 }
+
 async function loadSubscriptions(){
- const box=document.getElementById("subscriptionList");box.textContent="Loading...";
+ const box=document.getElementById("subscriptionList");
+ box.textContent="Loading...";
+
  try{
   const d=await api("/subscriptions");
-  box.innerHTML=table(["Plan","Status","Start Date","End Date"],(d.subscriptions||[]).map(s=>[s.plan_name||s.plan,s.status,s.start_date,s.end_date]));
+
+  box.innerHTML=table(
+   ["Plan","Status","Start Date","End Date"],
+   (d.subscriptions||[]).map(s=>[
+    s.plan_name||s.plan,s.status,s.start_date,s.end_date
+   ])
+  );
+
  }catch(e){showError("subscriptionList",e)}
 }
+
 async function loadUsers(){
- const box=document.getElementById("usersList");box.textContent="Loading...";
+ const box=document.getElementById("usersList");
+ box.textContent="Loading...";
+
  try{
   const d=await api("/users");
-  box.innerHTML=table(["Name","Email","Role","Created"],(d.users||[]).map(u=>[u.name,u.email,u.role,u.created_at]));
+
+  box.innerHTML=table(
+   ["Name","Email","Role","Created"],
+   (d.users||[]).map(u=>[
+    u.name,u.email,u.role,u.created_at
+   ])
+  );
+
  }catch(e){showError("usersList",e)}
 }
 
 async function checkSession(){
  if(!token||!currentUser)return;
+
  try{
   const d=await api("/auth/me");
+
   if(d.user)currentUser=d.user;
+
   localStorage.setItem("revoraUser",JSON.stringify(currentUser));
   showDashboard();
+
  }catch(e){
-  token="";currentUser=null;
+  token="";
+  currentUser=null;
   localStorage.removeItem("revoraToken");
   localStorage.removeItem("revoraUser");
   showLogin();
  }
 }
+
 checkSession();
 </script>
 </body>
