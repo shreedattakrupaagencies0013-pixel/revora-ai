@@ -51,6 +51,11 @@ label{font-size:13px;font-weight:600}
 .keyword-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}
 .keyword-option{display:flex;align-items:center;gap:8px;font-weight:normal!important}
 .keyword-option input{width:18px;height:18px;margin:0;flex-shrink:0}
+.business-keyword-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;margin:8px 0;background:#fafbff}
+.business-keyword-name{font-size:14px;font-weight:600;overflow-wrap:anywhere;flex:1}
+.keyword-actions{display:flex;gap:6px;flex-shrink:0}
+.keyword-actions button{width:auto}
+button.danger{background:#fee2e2;color:#b91c1c;border:0;padding:10px;border-radius:8px}
 @media(max-width:760px){
 .app{display:block}
 .sidebar{width:100%;padding:12px}
@@ -58,6 +63,9 @@ label{font-size:13px;font-weight:600}
 .nav{display:flex;overflow-x:auto;gap:5px}
 .nav button{white-space:nowrap;width:auto}
 .content{padding:14px}
+.business-keyword-item{align-items:flex-start;flex-direction:column}
+.keyword-actions{width:100%}
+.keyword-actions button{flex:1}
 }
 </style>
 </head>
@@ -202,8 +210,31 @@ label{font-size:13px;font-weight:600}
 
 <section id="keywords" class="page">
 <h2>SEO Keywords & AI Suggestions</h2>
+
 <div class="card">
-<p class="small">Choose multiple keywords or add your own custom keywords.</p>
+<h3>Business Keyword Manager</h3>
+<p class="small">Add, edit and delete keywords separately for each business. Saved keywords will automatically appear on that business QR landing page.</p>
+
+<label>Select Business</label>
+<select id="managerBusiness" onchange="loadBusinessKeywords()">
+<option value="">Select Business</option>
+</select>
+
+<label>Add New Keyword</label>
+<input id="newBusinessKeyword" maxlength="80" placeholder="Example: Best Kirana Store">
+
+<button class="primary" onclick="addBusinessKeyword()">+ Add Keyword</button>
+
+<p id="managerMessage" class="message"></p>
+
+<h3>Saved Business Keywords</h3>
+<div id="businessKeywordList">
+<p class="small">Please select a business.</p>
+</div>
+</div>
+
+<div class="card">
+<p class="small">Choose keywords or add custom keywords to generate AI suggestions.</p>
 
 <label>Select Business</label>
 <select id="keywordBusiness"><option value="">Select Business</option></select>
@@ -561,6 +592,9 @@ function fillBusinessSelectors(){
 
  document.getElementById("qrBusiness").innerHTML=options;
  document.getElementById("keywordBusiness").innerHTML=options;
+ document.getElementById("managerBusiness").innerHTML=options;
+
+ loadBusinessKeywords();
 }
 
 async function addBusiness(){
@@ -741,6 +775,178 @@ async function loadQRs(){
 
  }catch(e){showError("qrList",e)}
 }
+
+/* =====================================
+   BUSINESS KEYWORD MANAGER
+===================================== */
+
+async function loadBusinessKeywords(){
+
+ const businessId=document.getElementById("managerBusiness").value;
+ const box=document.getElementById("businessKeywordList");
+ const msg=document.getElementById("managerMessage");
+
+ msg.textContent="";
+
+ if(!businessId){
+  box.innerHTML='<p class="small">Please select a business.</p>';
+  return;
+ }
+
+ box.innerHTML='<p class="small">Loading keywords...</p>';
+
+ try{
+  const d=await api(
+   "/business-keywords?business_id="+encodeURIComponent(businessId)
+  );
+
+  const keywords=d.keywords||[];
+
+  if(!keywords.length){
+   box.innerHTML='<p class="small">No keywords added yet. Add your first keyword above.</p>';
+   return;
+  }
+
+  box.innerHTML=keywords.map(k=>`
+   <div class="business-keyword-item">
+    <span class="business-keyword-name">${escapeHTML(k.keyword)}</span>
+    <div class="keyword-actions">
+     <button class="secondary" data-edit-keyword="${encodeURIComponent(k.id)}" data-keyword-value="${encodeURIComponent(k.keyword)}">Edit</button>
+     <button class="danger" data-delete-keyword="${encodeURIComponent(k.id)}">Delete</button>
+    </div>
+   </div>
+  `).join("");
+
+ }catch(e){
+  box.innerHTML='<p class="message">'+escapeHTML(e.message)+'</p>';
+ }
+}
+
+async function addBusinessKeyword(){
+
+ const businessId=document.getElementById("managerBusiness").value;
+ const input=document.getElementById("newBusinessKeyword");
+ const msg=document.getElementById("managerMessage");
+ const keyword=input.value.trim();
+
+ if(!businessId){
+  msg.textContent="Please select a business.";
+  return;
+ }
+
+ if(!keyword){
+  msg.textContent="Please enter a keyword.";
+  return;
+ }
+
+ if(keyword.length>80){
+  msg.textContent="Keyword cannot exceed 80 characters.";
+  return;
+ }
+
+ msg.textContent="Saving keyword...";
+
+ try{
+  const d=await api("/business-keywords",{
+   method:"POST",
+   body:JSON.stringify({
+    business_id:Number(businessId),
+    keyword:keyword
+   })
+  });
+
+  msg.className="message success";
+  msg.textContent=d.message||"Keyword saved successfully.";
+  input.value="";
+
+  await loadBusinessKeywords();
+
+ }catch(e){
+  msg.className="message";
+  msg.textContent=e.message;
+ }
+}
+
+async function editBusinessKeyword(encodedId,encodedKeyword){
+
+ const id=decodeURIComponent(encodedId);
+ const oldKeyword=decodeURIComponent(encodedKeyword);
+ const updated=prompt("Edit Business Keyword:",oldKeyword);
+
+ if(updated===null)return;
+
+ const keyword=updated.trim();
+
+ if(!keyword){
+  alert("Keyword cannot be empty.");
+  return;
+ }
+
+ if(keyword.length>80){
+  alert("Keyword cannot exceed 80 characters.");
+  return;
+ }
+
+ try{
+  const d=await api("/business-keywords",{
+   method:"PUT",
+   body:JSON.stringify({id:id,keyword:keyword})
+  });
+
+  document.getElementById("managerMessage").className="message success";
+  document.getElementById("managerMessage").textContent=
+   d.message||"Keyword updated successfully.";
+
+  await loadBusinessKeywords();
+
+ }catch(e){
+  document.getElementById("managerMessage").className="message";
+  document.getElementById("managerMessage").textContent=e.message;
+ }
+}
+
+async function deleteBusinessKeyword(encodedId){
+
+ const id=decodeURIComponent(encodedId);
+
+ if(!confirm("Are you sure you want to delete this keyword?"))return;
+
+ try{
+  const d=await api(
+   "/business-keywords?id="+encodeURIComponent(id),
+   {method:"DELETE"}
+  );
+
+  document.getElementById("managerMessage").className="message success";
+  document.getElementById("managerMessage").textContent=
+   d.message||"Keyword deleted successfully.";
+
+  await loadBusinessKeywords();
+
+ }catch(e){
+  document.getElementById("managerMessage").className="message";
+  document.getElementById("managerMessage").textContent=e.message;
+ }
+}
+
+document.addEventListener("click",function(event){
+
+ const editButton=event.target.closest("[data-edit-keyword]");
+
+ if(editButton){
+  editBusinessKeyword(
+   editButton.dataset.editKeyword,
+   editButton.dataset.keywordValue
+  );
+  return;
+ }
+
+ const deleteButton=event.target.closest("[data-delete-keyword]");
+
+ if(deleteButton){
+  deleteBusinessKeyword(deleteButton.dataset.deleteKeyword);
+ }
+});
 
 // SEO KEYWORDS AND AI SUGGESTIONS
 async function generateKeywords(){
