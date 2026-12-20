@@ -1717,3 +1717,1819 @@ export default {
     }
   }
 };
+
+// ============================================
+// PUBLIC QR LANDING PAGE
+// ============================================
+
+function publicLanding(business, token) {
+  const businessName = escapeHtml(
+    business.name || business.business_name || "Our Business"
+  );
+
+  const googleLink = escapeHtml(
+    business.google_review_link || "#"
+  );
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REVORA AI - ${businessName}</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:20px;
+  font-family:Arial,sans-serif;
+  background:#f3f5fb;
+  color:#20243a
+}
+.container{
+  max-width:520px;
+  margin:25px auto;
+  background:white;
+  padding:25px;
+  border-radius:20px;
+  box-shadow:0 8px 30px rgba(0,0,0,.08)
+}
+.brand{
+  text-align:center;
+  font-size:27px;
+  font-weight:800;
+  color:#5b43d6;
+  letter-spacing:1px
+}
+.tagline{
+  text-align:center;
+  color:#777;
+  font-size:13px;
+  margin-top:5px
+}
+h2{text-align:center;margin-top:25px}
+.business{
+  text-align:center;
+  font-weight:bold;
+  font-size:20px;
+  margin:15px 0
+}
+.label{
+  display:block;
+  margin:18px 0 8px;
+  font-weight:bold
+}
+select,textarea{
+  width:100%;
+  padding:13px;
+  border:1px solid #ddd;
+  border-radius:10px;
+  font-size:15px
+}
+.stars{
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  margin:15px 0
+}
+.star{
+  font-size:35px;
+  color:#ccc;
+  cursor:pointer
+}
+.star.active{color:#ffb400}
+.keywords{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px
+}
+.keyword{
+  border:1px solid #ddd;
+  padding:9px 12px;
+  border-radius:20px;
+  cursor:pointer;
+  font-size:13px
+}
+.keyword.active{
+  background:#5b43d6;
+  color:white;
+  border-color:#5b43d6
+}
+button{
+  border:0;
+  border-radius:10px;
+  padding:13px;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer
+}
+.generate{
+  width:100%;
+  background:#5b43d6;
+  color:white;
+  margin-top:22px
+}
+.copy{
+  background:#eef0ff;
+  color:#5140bd;
+  width:100%;
+  margin-top:10px
+}
+.google{
+  background:#16834a;
+  color:white;
+  width:100%;
+  margin-top:12px
+}
+.card{
+  border:1px solid #e4e4ee;
+  border-radius:14px;
+  padding:15px;
+  margin-top:15px
+}
+.card h3{margin:0 0 10px}
+.card textarea{min-height:110px;resize:vertical}
+.notice{
+  font-size:12px;
+  color:#777;
+  line-height:1.5;
+  margin-top:18px;
+  text-align:center
+}
+.status{
+  text-align:center;
+  margin-top:12px;
+  font-size:13px;
+  color:#555
+}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="brand">REVORA AI</div>
+<div class="tagline">Smart Review Assistant</div>
+
+<h2>Share Your Experience</h2>
+<div class="business">${businessName}</div>
+
+<label class="label">Select Your Rating</label>
+<div class="stars" id="stars">
+  <span class="star" data-rating="1">★</span>
+  <span class="star" data-rating="2">★</span>
+  <span class="star" data-rating="3">★</span>
+  <span class="star" data-rating="4">★</span>
+  <span class="star" data-rating="5">★</span>
+</div>
+
+<label class="label">Select Language</label>
+<select id="language">
+  <option value="Marathi">मराठी</option>
+  <option value="Hindi">हिंदी</option>
+  <option value="English">English</option>
+</select>
+
+<label class="label">Choose Topics (Optional)</label>
+<div class="keywords" id="keywords">
+  ${(business.keywords || []).map(k =>
+    `<span class="keyword" data-keyword="${escapeHtml(k.keyword)}">${escapeHtml(k.keyword)}</span>`
+  ).join("")}
+</div>
+
+<button class="generate" id="generate">
+Generate 3 AI Review Templates
+</button>
+
+<div class="status" id="status"></div>
+<div id="results"></div>
+
+<div class="notice">
+REVORA AI helps you write your review.
+Please edit the template and share only your genuine
+personal experience. Your rating and review are your choice.
+</div>
+
+</div>
+
+<script>
+const TOKEN = ${JSON.stringify(token)};
+const GOOGLE_LINK = ${JSON.stringify(
+  business.google_review_link || ""
+)};
+
+let rating = 0;
+
+document.querySelectorAll(".star").forEach(star => {
+  star.addEventListener("click", () => {
+    rating = Number(star.dataset.rating);
+
+    document.querySelectorAll(".star").forEach(s => {
+      s.classList.toggle(
+        "active",
+        Number(s.dataset.rating) <= rating
+      );
+    });
+  });
+});
+
+document.querySelectorAll(".keyword").forEach(item => {
+  item.addEventListener("click", () => {
+    item.classList.toggle("active");
+  });
+});
+
+const statusBox = document.getElementById("status");
+const results = document.getElementById("results");
+const generateButton = document.getElementById("generate");
+
+generateButton.addEventListener("click", async () => {
+  if (!rating) {
+    statusBox.textContent = "Please select your rating.";
+    return;
+  }
+
+  const keywords = Array.from(
+    document.querySelectorAll(".keyword.active")
+  ).map(item => item.dataset.keyword);
+
+  generateButton.disabled = true;
+  generateButton.textContent = "Generating...";
+  statusBox.textContent = "REVORA AI is preparing your templates...";
+  results.innerHTML = "";
+
+  try {
+    const response = await fetch(
+      "/r/" + encodeURIComponent(TOKEN) + "/generate",
+      {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          rating,
+          language: document.getElementById("language").value,
+          keywords
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || "Generation failed.");
+    }
+
+    if (!Array.isArray(data.reviews) || data.reviews.length !== 3) {
+      throw new Error("Three templates were not returned.");
+    }
+
+    data.reviews.forEach((review, index) => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = "Review Template " + (index + 1);
+
+      const textarea = document.createElement("textarea");
+      textarea.value = review;
+
+      const copyButton = document.createElement("button");
+      copyButton.className = "copy";
+      copyButton.textContent = "Copy Review";
+
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(textarea.value);
+          copyButton.textContent = "Copied!";
+          setTimeout(() => {
+            copyButton.textContent = "Copy Review";
+          }, 1800);
+        } catch {
+          textarea.select();
+          document.execCommand("copy");
+          copyButton.textContent = "Copied!";
+        }
+      });
+
+      const googleButton = document.createElement("button");
+      googleButton.className = "google";
+      googleButton.textContent = "Continue to Google Review";
+
+      googleButton.addEventListener("click", () => {
+        if (!GOOGLE_LINK) {
+          statusBox.textContent = "Google review link is not available.";
+          return;
+        }
+
+        window.open(GOOGLE_LINK, "_blank", "noopener");
+      });
+
+      card.appendChild(heading);
+      card.appendChild(textarea);
+      card.appendChild(copyButton);
+      card.appendChild(googleButton);
+
+      results.appendChild(card);
+    });
+
+    statusBox.textContent = "Three templates generated successfully.";
+
+  } catch (error) {
+    statusBox.textContent = error.message || "Something went wrong.";
+  } finally {
+    generateButton.disabled = false;
+    generateButton.textContent = "Generate 3 AI Review Templates";
+  }
+});
+</script>
+</body>
+</html>`;
+}
+
+// ============================================
+// MAIN WORKER
+// ============================================
+
+export default {
+  async fetch(req, env) {
+    try {
+      if (req.method === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: CORS
+        });
+      }
+
+      if (!env.DB) {
+        return json({
+          ok: false,
+          error: "D1 database binding DB is missing."
+        }, 500);
+      }
+
+      const url = new URL(req.url);
+      let path = url.pathname.replace(/\/+$/, "") || "/";
+      const method = req.method;
+
+      // ======================================
+      // HEALTH CHECK
+      // ======================================
+
+      if (path === "/api/health" && method === "GET") {
+        return json({
+          ok: true,
+          app: "REVORA AI",
+          status: "running",
+          time: now()
+        });
+      }
+
+      // ======================================
+      // PUBLIC QR GENERATION
+      // ======================================
+
+      const publicGenerateMatch = path.match(
+        /^\/r\/([^/]+)\/generate$/
+      );
+
+      if (publicGenerateMatch && method === "POST") {
+        const token = decodeURIComponent(publicGenerateMatch[1]);
+        const input = await body(req);
+
+        const record = await env.DB.prepare(`
+          SELECT
+            q.id AS qr_id,
+            q.token,
+            q.status,
+            q.business_id,
+            b.user_id,
+            b.agency_id,
+            b.name,
+            b.business_name,
+            b.category,
+            b.business_category,
+            b.google_review_link
+          FROM qr_code_details q
+          JOIN businesses b ON b.id = q.business_id
+          WHERE q.token = ?
+            AND q.status = 'active'
+          LIMIT 1
+        `).bind(token).first();
+
+        if (!record) {
+          return json({
+            ok: false,
+            error: "Invalid or inactive QR code."
+          }, 404);
+        }
+
+        const keywordRows = await env.DB.prepare(`
+          SELECT keyword
+          FROM business_keywords
+          WHERE business_id = ?
+          ORDER BY created_at DESC
+        `).bind(record.business_id).all();
+
+        const reviews = await generateMultipleReviews(
+          env,
+          record,
+          input,
+          keywordRows.results || []
+        );
+
+        // Save generated drafts
+        for (const draft of reviews) {
+          await insertRow(env.DB, "review_drafts", {
+            id: uid(),
+            agency_id: record.agency_id || null,
+            business_id: record.business_id,
+            feedback: "Public QR review template",
+            language: input.language || "Marathi",
+            draft,
+            rating: Number(input.rating),
+            created_at: now()
+          });
+        }
+
+        // Record AI usage using business owner's user_id
+        try {
+          await insertRow(env.DB, "ai_usage", {
+            user_id: Number(record.user_id),
+            business_id: Number(record.business_id),
+            action_type: "public_review_template",
+            tokens_used: 0,
+            agency_id: record.agency_id || null,
+            created_at: now()
+          });
+        } catch (error) {
+          console.error("Public AI usage log error:", error);
+        }
+
+        // Record QR scan
+        try {
+          await insertRow(env.DB, "qr_scans", {
+            id: uid(),
+            qr_id: record.qr_id,
+            business_id: Number(record.business_id),
+            scanned_at: now()
+          });
+
+          await env.DB.prepare(`
+            UPDATE qr_code_details
+            SET scan_count = COALESCE(scan_count, 0) + 1
+            WHERE id = ?
+          `).bind(record.qr_id).run();
+
+        } catch (error) {
+          console.error("QR scan log error:", error);
+        }
+
+        return json({
+          ok: true,
+          reviews,
+          message: "Three review templates generated."
+        });
+      }
+
+      // ======================================
+      // PUBLIC QR LANDING PAGE
+      // ======================================
+
+      const publicMatch = path.match(/^\/r\/([^/]+)$/);
+
+      if (publicMatch && method === "GET") {
+        const token = decodeURIComponent(publicMatch[1]);
+
+        const record = await env.DB.prepare(`
+          SELECT
+            q.token,
+            q.status,
+            b.name,
+            b.business_name,
+            b.category,
+            b.business_category,
+            b.google_review_link
+          FROM qr_code_details q
+          JOIN businesses b ON b.id = q.business_id
+          WHERE q.token = ?
+            AND q.status = 'active'
+          LIMIT 1
+        `).bind(token).first();
+
+        if (!record) {
+          return new Response("QR code not found or inactive.", {
+            status: 404,
+            headers: {
+              ...CORS,
+              "Content-Type": "text/plain;charset=UTF-8"
+            }
+          });
+        }
+
+        const keywordRows = await env.DB.prepare(`
+          SELECT keyword
+          FROM business_keywords
+          WHERE business_id = (
+            SELECT business_id
+            FROM qr_code_details
+            WHERE token = ?
+          )
+          ORDER BY created_at DESC
+        `).bind(token).all();
+
+        record.keywords = keywordRows.results || [];
+
+        return new Response(
+          publicLanding(record, token),
+          {
+            headers: {
+              ...CORS,
+              "Content-Type": "text/html;charset=UTF-8",
+              "Cache-Control": "no-store"
+            }
+          }
+        );
+      }
+
+      // ======================================
+      // BOOTSTRAP SUPER ADMIN
+      // ======================================
+
+      if (path === "/api/auth/bootstrap" && method === "POST") {
+        const supplied = req.headers.get("Authorization") || "";
+        const secret = supplied.replace(/^Bearer\s+/i, "").trim();
+
+        if (
+          !env.BOOTSTRAP_SECRET ||
+          secret !== env.BOOTSTRAP_SECRET
+        ) {
+          return json({
+            ok: false,
+            error: "Invalid bootstrap secret."
+          }, 401);
+        }
+
+        const existing = await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM super_admins"
+        ).first();
+
+        if (Number(existing?.total || 0) > 0) {
+          return json({
+            ok: false,
+            error: "Super admin already exists."
+          }, 409);
+        }
+
+        const input = await body(req);
+
+        const name = String(input.name || "").trim();
+        const email = String(input.email || "").trim().toLowerCase();
+        const password = String(input.password || "");
+
+        if (!name || !email || password.length < 8) {
+          return json({
+            ok: false,
+            error: "Name, valid email and password (minimum 8 characters) are required."
+          }, 400);
+        }
+
+        const id = uid();
+
+        await insertRow(env.DB, "super_admins", {
+          id,
+          name,
+          email,
+          password_hash: await makePasswordHash(password),
+          created_at: now()
+        });
+
+        return json({
+          ok: true,
+          message: "Super admin created."
+        }, 201);
+      }
+
+      // ======================================
+      // LOGIN
+      // ======================================
+
+      if (path === "/api/auth/login" && method === "POST") {
+        const input = await body(req);
+
+        const email = String(input.email || "").trim().toLowerCase();
+        const password = String(input.password || "");
+
+        if (!email || !password) {
+          return json({
+            ok: false,
+            error: "Email and password are required."
+          }, 400);
+        }
+
+        let account = await env.DB.prepare(`
+          SELECT id, name, email, password_hash, agency_id, role
+          FROM users
+          WHERE email = ?
+          LIMIT 1
+        `).bind(email).first();
+
+        let superAdmin = false;
+
+        if (!account) {
+          account = await env.DB.prepare(`
+            SELECT id, name, email, password_hash
+            FROM super_admins
+            WHERE email = ?
+            LIMIT 1
+          `).bind(email).first();
+
+          superAdmin = Boolean(account);
+        }
+
+        if (
+          !account ||
+          !(await checkPassword(password, account.password_hash))
+        ) {
+          return json({
+            ok: false,
+            error: "Invalid email or password."
+          }, 401);
+        }
+
+        const token = await createSession(env, {
+          user_id: superAdmin ? null : account.id,
+          super_admin_id: superAdmin ? account.id : null,
+          agency_id: account.agency_id || null,
+          role: superAdmin ? "super_admin" : (account.role || "agency_admin")
+        });
+
+        return json({
+          ok: true,
+          token,
+          user: {
+            id: account.id,
+            name: account.name,
+            email: account.email,
+            role: superAdmin ? "super_admin" : account.role,
+            agency_id: account.agency_id || null
+          }
+        });
+      }
+
+      // ======================================
+      // AUTHENTICATION GUARD
+      // ======================================
+
+      const session = await getSession(req, env);
+
+      if (!session) {
+        return json({
+          ok: false,
+          error: "Authentication required."
+        }, 401);
+      }
+
+      const isSuper = session.role === "super_admin";
+      const userId = session.user_id == null
+        ? null
+        : Number(session.user_id);
+
+      // ======================================
+      // CURRENT USER
+      // ======================================
+
+      if (path === "/api/auth/me" && method === "GET") {
+        return json({
+          ok: true,
+          user: {
+            id: session.user_id || session.super_admin_id,
+            name: session.user_name || session.super_name,
+            email: session.user_email || session.super_email,
+            role: session.role,
+            agency_id: session.agency_id
+          }
+        });
+      }
+
+      // ======================================
+      // LOGOUT
+      // ======================================
+
+      if (path === "/api/auth/logout" && method === "POST") {
+        await env.DB.prepare(
+          "DELETE FROM sessions WHERE id = ?"
+        ).bind(session.id).run();
+
+        return json({
+          ok: true,
+          message: "Logged out successfully."
+        });
+      }
+
+      // ======================================
+      // BUSINESS KEYWORDS - GET
+      // ======================================
+
+      if (path === "/api/business-keywords" && method === "GET") {
+        const businessId = Number(url.searchParams.get("business_id"));
+
+        if (!Number.isInteger(businessId) || businessId <= 0) {
+          return json({
+            ok: false,
+            error: "Valid business_id is required."
+          }, 400);
+        }
+
+        const business = await env.DB.prepare(`
+          SELECT id
+          FROM businesses
+          WHERE id = ?
+          ${isSuper ? "" : "AND agency_id = ?"}
+          LIMIT 1
+        `).bind(
+          ...(
+            isSuper
+              ? [businessId]
+              : [businessId, session.agency_id]
+          )
+        ).first();
+
+        if (!business) {
+          return json({
+            ok: false,
+            error: "Business not found."
+          }, 404);
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT *
+          FROM business_keywords
+          WHERE business_id = ?
+          ORDER BY created_at DESC
+        `).bind(businessId).all();
+
+        return json({
+          ok: true,
+          keywords: result.results || []
+        });
+      }
+
+      // ======================================
+      // BUSINESS KEYWORDS - ADD
+      // ======================================
+
+      if (path === "/api/business-keywords" && method === "POST") {
+        const input = await body(req);
+        const businessId = Number(input.business_id);
+        const keyword = String(input.keyword || "").trim();
+
+        if (
+          !Number.isInteger(businessId) ||
+          businessId <= 0 ||
+          !keyword ||
+          keyword.length > 100
+        ) {
+          return json({
+            ok: false,
+            error: "Valid business_id and keyword are required."
+          }, 400);
+        }
+
+        const business = await env.DB.prepare(`
+          SELECT id, agency_id
+          FROM businesses
+          WHERE id = ?
+          ${isSuper ? "" : "AND agency_id = ?"}
+          LIMIT 1
+        `).bind(
+          ...(isSuper
+            ? [businessId]
+            : [businessId, session.agency_id])
+        ).first();
+
+        if (!business) {
+          return json({
+            ok: false,
+            error: "Business not found."
+          }, 404);
+        }
+
+        try {
+          await insertRow(env.DB, "business_keywords", {
+            id: uid(),
+            agency_id: business.agency_id || session.agency_id,
+            business_id: businessId,
+            keyword,
+            created_at: now()
+          });
+        } catch (error) {
+          if (String(error.message).includes("UNIQUE")) {
+            return json({
+              ok: false,
+              error: "Keyword already exists."
+            }, 409);
+          }
+          throw error;
+        }
+
+        return json({
+          ok: true,
+          message: "Keyword added."
+        }, 201);
+      }
+
+      // ======================================
+      // BUSINESS KEYWORDS - UPDATE
+      // ======================================
+
+      if (path === "/api/business-keywords" && method === "PUT") {
+        const input = await body(req);
+        const id = String(input.id || "").trim();
+        const keyword = String(input.keyword || "").trim();
+
+        if (!id || !keyword || keyword.length > 100) {
+          return json({
+            ok: false,
+            error: "Keyword ID and valid keyword are required."
+          }, 400);
+        }
+
+        const result = await env.DB.prepare(`
+          UPDATE business_keywords
+          SET keyword = ?
+          WHERE id = ?
+          ${isSuper ? "" : "AND agency_id = ?"}
+        `).bind(
+          ...(isSuper
+            ? [keyword, id]
+            : [keyword, id, session.agency_id])
+        ).run();
+
+        return json({
+          ok: true,
+          changes: result.meta?.changes || 0
+        });
+      }
+
+      // ======================================
+      // BUSINESS KEYWORDS - DELETE
+      // ======================================
+
+      if (path === "/api/business-keywords" && method === "DELETE") {
+        const id = String(
+          url.searchParams.get("id") || ""
+        ).trim();
+
+        if (!id) {
+          return json({
+            ok: false,
+            error: "Keyword ID is required."
+          }, 400);
+        }
+
+        const result = await env.DB.prepare(`
+          DELETE FROM business_keywords
+          WHERE id = ?
+          ${isSuper ? "" : "AND agency_id = ?"}
+        `).bind(
+          ...(isSuper
+            ? [id]
+            : [id, session.agency_id])
+        ).run();
+
+        return json({
+          ok: true,
+          changes: result.meta?.changes || 0
+        });
+      }
+
+      // ======================================
+      // DASHBOARD
+      // ======================================
+
+      if (path === "/api/dashboard" && method === "GET") {
+        const agencyFilter = isSuper
+          ? ""
+          : "WHERE agency_id = ?";
+
+        const args = isSuper ? [] : [session.agency_id];
+
+        const [businesses, drafts, scans, usage] = await Promise.all([
+          env.DB.prepare(
+            `SELECT COUNT(*) AS total FROM businesses ${agencyFilter}`
+          ).bind(...args).first(),
+
+          env.DB.prepare(
+            `SELECT COUNT(*) AS total FROM review_drafts ${agencyFilter}`
+          ).bind(...args).first(),
+
+          env.DB.prepare(`
+            SELECT COUNT(*) AS total
+            FROM qr_scans q
+            JOIN businesses b ON b.id = q.business_id
+            WHERE ${isSuper ? "1=1" : "b.agency_id = ?"}
+          `).bind(...args).first(),
+
+          env.DB.prepare(`
+            SELECT COUNT(*) AS total
+            FROM ai_usage
+            ${agencyFilter}
+          `).bind(...args).first()
+        ]);
+
+        const response = {
+          ok: true,
+          total_businesses: Number(businesses?.total || 0),
+          total_review_drafts: Number(drafts?.total || 0),
+          total_qr_scans: Number(scans?.total || 0),
+          ai_uses: Number(usage?.total || 0)
+        };
+
+        if (isSuper) {
+          const agencies = await env.DB.prepare(
+            "SELECT COUNT(*) AS total FROM agencies"
+          ).first();
+
+          const users = await env.DB.prepare(
+            "SELECT COUNT(*) AS total FROM users"
+          ).first();
+
+          response.total_agencies = Number(agencies?.total || 0);
+          response.total_users = Number(users?.total || 0);
+        }
+
+        return json(response);
+      }
+
+      // ======================================
+      // AGENCIES - GET
+      // ======================================
+
+      if (path === "/api/agencies" && method === "GET") {
+        if (!isSuper) {
+          return json({
+            ok: false,
+            error: "Super admin access required."
+          }, 403);
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT
+            a.*,
+            (SELECT COUNT(*) FROM users u
+             WHERE u.agency_id = a.id) AS total_users,
+            (SELECT COUNT(*) FROM businesses b
+             WHERE b.agency_id = a.id) AS total_businesses
+          FROM agencies a
+          ORDER BY a.created_at DESC
+        `).all();
+
+        return json({
+          ok: true,
+          agencies: result.results || []
+        });
+      }
+
+      // ======================================
+      // AGENCIES - CREATE
+      // ======================================
+
+      if (path === "/api/agencies" && method === "POST") {
+        if (!isSuper) {
+          return json({
+            ok: false,
+            error: "Super admin access required."
+          }, 403);
+        }
+
+        const input = await body(req);
+        const name = String(input.name || "").trim();
+        const email = String(input.email || "").trim().toLowerCase();
+        const password = String(input.password || "");
+
+        if (!name || !email || password.length < 8) {
+          return json({
+            ok: false,
+            error: "Name, email and password (minimum 8 characters) are required."
+          }, 400);
+        }
+
+        const agencyId = uid();
+
+        await insertRow(env.DB, "agencies", {
+          id: agencyId,
+          name,
+          email,
+          status: "active",
+          plan: input.plan || "free",
+          created_at: now()
+        });
+
+        const userResult = await insertRow(env.DB, "users", {
+          name,
+          email,
+          password_hash: await makePasswordHash(password),
+          agency_id: agencyId,
+          role: "agency_admin",
+          created_at: now()
+        });
+
+        await logActivity(
+          env,
+          agencyId,
+          session.super_admin_id,
+          "agency_created",
+          name
+        );
+
+        return json({
+          ok: true,
+          agency_id: agencyId,
+          user_id: userResult.meta?.last_row_id || null,
+          message: "Agency created successfully."
+        }, 201);
+      }
+
+      // ======================================
+      // BUSINESSES - GET
+      // ======================================
+
+      if (path === "/api/businesses" && method === "GET") {
+        const result = await env.DB.prepare(`
+          SELECT
+            b.*,
+            (SELECT COUNT(*) FROM qr_code_details q
+             WHERE q.business_id = b.id) AS total_qr_codes,
+            (SELECT COUNT(*) FROM review_drafts r
+             WHERE r.business_id = b.id) AS total_ai_drafts
+          FROM businesses b
+          ${isSuper ? "" : "WHERE b.agency_id = ?"}
+          ORDER BY b.created_at DESC
+        `).bind(
+          ...(isSuper ? [] : [session.agency_id])
+        ).all();
+
+        return json({
+          ok: true,
+          businesses: result.results || []
+        });
+      }
+
+      // ======================================
+      // BUSINESSES - CREATE
+      // ======================================
+
+      if (path === "/api/businesses" && method === "POST") {
+        const input = await body(req);
+
+        const businessName = String(
+          input.business_name || input.name || ""
+        ).trim();
+
+        if (!businessName) {
+          return json({
+            ok: false,
+            error: "Business name is required."
+          }, 400);
+        }
+
+        let ownerId = userId;
+
+        if (isSuper) {
+          ownerId = Number(input.user_id);
+        }
+
+        if (!Number.isInteger(ownerId) || ownerId <= 0) {
+          return json({
+            ok: false,
+            error: "A valid business owner user_id is required."
+          }, 400);
+        }
+
+        const owner = await env.DB.prepare(`
+          SELECT id, agency_id
+          FROM users
+          WHERE id = ?
+          LIMIT 1
+        `).bind(ownerId).first();
+
+        if (!owner) {
+          return json({
+            ok: false,
+            error: "Business owner not found."
+          }, 404);
+        }
+
+        if (
+          !isSuper &&
+          owner.agency_id !== session.agency_id
+        ) {
+          return json({
+            ok: false,
+            error: "You cannot assign a business to another agency."
+          }, 403);
+        }
+
+        const result = await insertRow(env.DB, "businesses", {
+          user_id: ownerId,
+          business_name: businessName,
+          business_category: input.business_category || input.category || "",
+          address: input.address || "",
+          google_review_link: input.google_review_link || "",
+          agency_id: owner.agency_id || null,
+          name: businessName,
+          category: input.category || input.business_category || "",
+          contact: input.contact || "",
+          created_at: now()
+        });
+
+        const businessId = result.meta?.last_row_id;
+
+        await logActivity(
+          env,
+          owner.agency_id,
+          ownerId,
+          "business_created",
+          businessName
+        );
+
+        return json({
+          ok: true,
+          business_id: businessId,
+          message: "Business created successfully."
+        }, 201);
+      }
+
+      // ======================================
+      // QR CODES - GET
+      // ======================================
+
+      if (path === "/api/qr" && method === "GET") {
+        const result = await env.DB.prepare(`
+          SELECT
+            q.id AS qr_id,
+            q.agency_id,
+            q.business_id,
+            q.created_at,
+            d.id AS detail_id,
+            d.token,
+            d.landing_url,
+            d.scan_count,
+            d.status,
+            b.name AS business_name
+          FROM qr_codes q
+          JOIN qr_code_details d ON d.qr_id = q.id
+          JOIN businesses b ON b.id = q.business_id
+          ${isSuper ? "" : "WHERE q.agency_id = ?"}
+          ORDER BY q.created_at DESC
+        `).bind(
+          ...(isSuper ? [] : [session.agency_id])
+        ).all();
+
+        return json({
+          ok: true,
+          qr_codes: result.results || []
+        });
+      }
+
+      // ======================================
+      // QR CODES - CREATE
+      // ======================================
+
+      if (path === "/api/qr" && method === "POST") {
+        const input = await body(req);
+        const businessId = Number(input.business_id);
+
+        if (!Number.isInteger(businessId) || businessId <= 0) {
+          return json({
+            ok: false,
+            error: "Valid business_id is required."
+          }, 400);
+        }
+
+        const business = await env.DB.prepare(`
+          SELECT id, agency_id
+          FROM businesses
+          WHERE id = ?
+          ${isSuper ? "" : "AND agency_id = ?"}
+          LIMIT 1
+        `).bind(
+          ...(isSuper
+            ? [businessId]
+            : [businessId, session.agency_id])
+        ).first();
+
+        if (!business) {
+          return json({
+            ok: false,
+            error: "Business not found."
+          }, 404);
+        }
+
+        const qrId = uid();
+        const detailId = uid();
+
+        const token = uid().replace(/-/g, "").slice(0, 20);
+
+        const landingUrl =
+          `${url.origin}/r/${token}`;
+
+        await insertRow(env.DB, "qr_codes", {
+          id: qrId,
+          agency_id: business.agency_id || session.agency_id,
+          business_id: businessId,
+          created_at: now()
+        });
+
+        await insertRow(env.DB, "qr_code_details", {
+          id: detailId,
+          qr_id: qrId,
+          business_id: businessId,
+          token,
+          landing_url: landingUrl,
+          scan_count: 0,
+          status: "active",
+          created_at: now()
+        });
+
+        await logActivity(
+          env,
+          business.agency_id,
+          session.user_id,
+          "qr_created",
+          `Business ID: ${businessId}`
+        );
+
+        return json({
+          ok: true,
+          qr_id: qrId,
+          token,
+          landing_url: landingUrl,
+          message: "QR code created successfully."
+        }, 201);
+      }
+
+// ============================================
+// AI GENERATE - AUTHENTICATED
+// ============================================
+
+      if (path === "/api/ai/generate" && method === "POST") {
+        const input = await body(req);
+        const businessId = Number(input.business_id);
+        const rating = Number(input.rating);
+
+        if (
+          !Number.isInteger(businessId) ||
+          businessId <= 0 ||
+          !Number.isInteger(rating) ||
+          rating < 1 ||
+          rating > 5
+        ) {
+          return json({
+            ok: false,
+            error: "Valid business_id and rating are required."
+          }, 400);
+        }
+
+        const business = await env.DB.prepare(`
+          SELECT *
+          FROM businesses
+          WHERE id = ?
+          ${isSuper ? "" : "AND agency_id = ?"}
+          LIMIT 1
+        `).bind(
+          ...(isSuper
+            ? [businessId]
+            : [businessId, session.agency_id])
+        ).first();
+
+        if (!business) {
+          return json({
+            ok: false,
+            error: "Business not found."
+          }, 404);
+        }
+
+        const keywordRows = await env.DB.prepare(`
+          SELECT keyword
+          FROM business_keywords
+          WHERE business_id = ?
+        `).bind(businessId).all();
+
+        const keywords = (keywordRows.results || [])
+          .map(k => k.keyword);
+
+        const language = String(input.language || "Marathi");
+
+        const suggestions = await generateKeywordSuggestions(
+          env,
+          business,
+          keywords,
+          language,
+          rating
+        );
+
+        await insertRow(env.DB, "ai_usage", {
+          user_id: Number(business.user_id),
+          business_id: businessId,
+          action_type: "keyword_suggestions",
+          tokens_used: 0,
+          agency_id: business.agency_id || null,
+          created_at: now()
+        });
+
+        await logActivity(
+          env,
+          business.agency_id,
+          session.user_id,
+          "ai_generated",
+          `Business ID: ${businessId}`
+        );
+
+        return json({
+          ok: true,
+          suggestions,
+          message: "AI suggestions generated."
+        });
+      }
+
+// ============================================
+// REVIEW DRAFTS - GET
+// ============================================
+
+      if (path === "/api/reviews" && method === "GET") {
+        const businessId = url.searchParams.get("business_id");
+
+        let sql = `
+          SELECT
+            r.*,
+            b.name AS business_name
+          FROM review_drafts r
+          LEFT JOIN businesses b ON b.id = r.business_id
+        `;
+
+        const args = [];
+        const conditions = [];
+
+        if (!isSuper) {
+          conditions.push("r.agency_id = ?");
+          args.push(session.agency_id);
+        }
+
+        if (businessId) {
+          const parsedId = Number(businessId);
+
+          if (!Number.isInteger(parsedId) || parsedId <= 0) {
+            return json({
+              ok: false,
+              error: "Invalid business_id."
+            }, 400);
+          }
+
+          conditions.push("r.business_id = ?");
+          args.push(parsedId);
+        }
+
+        if (conditions.length) {
+          sql += " WHERE " + conditions.join(" AND ");
+        }
+
+        sql += " ORDER BY r.created_at DESC LIMIT 200";
+
+        const result = await env.DB.prepare(sql)
+          .bind(...args)
+          .all();
+
+        return json({
+          ok: true,
+          reviews: result.results || []
+        });
+      }
+
+// ============================================
+// USERS - GET
+// ============================================
+
+      if (path === "/api/users" && method === "GET") {
+        if (!isSuper) {
+          return json({
+            ok: false,
+            error: "Super admin access required."
+          }, 403);
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT
+            u.id,
+            u.name,
+            u.email,
+            u.agency_id,
+            u.role,
+            u.created_at,
+            a.name AS agency_name
+          FROM users u
+          LEFT JOIN agencies a ON a.id = u.agency_id
+          ORDER BY u.created_at DESC
+        `).all();
+
+        return json({
+          ok: true,
+          users: result.results || []
+        });
+      }
+
+// ============================================
+// PLANS - GET
+// ============================================
+
+      if (path === "/api/plans" && method === "GET") {
+        const result = await env.DB.prepare(`
+          SELECT *
+          FROM plans
+          ORDER BY price ASC
+        `).all();
+
+        return json({
+          ok: true,
+          plans: result.results || []
+        });
+      }
+
+// ============================================
+// PLANS - CREATE
+// ============================================
+
+      if (path === "/api/plans" && method === "POST") {
+        if (!isSuper) {
+          return json({
+            ok: false,
+            error: "Super admin access required."
+          }, 403);
+        }
+
+        const input = await body(req);
+
+        const planName = String(
+          input.plan_name || input.name || ""
+        ).trim();
+
+        const price = Number(input.price ?? 0);
+        const durationDays = Number(input.duration_days ?? 30);
+        const maxBusinesses = Number(input.max_businesses ?? 1);
+        const maxAiReplies = Number(input.max_ai_replies ?? 50);
+
+        if (
+          !planName ||
+          planName.length > 80 ||
+          !Number.isFinite(price) ||
+          price < 0 ||
+          !Number.isInteger(durationDays) ||
+          durationDays < 1 ||
+          !Number.isInteger(maxBusinesses) ||
+          maxBusinesses < 1 ||
+          !Number.isInteger(maxAiReplies) ||
+          maxAiReplies < 0
+        ) {
+          return json({
+            ok: false,
+            error: "Please provide valid plan details."
+          }, 400);
+        }
+
+        const active = input.is_active === false ||
+          Number(input.is_active) === 0 ? 0 : 1;
+
+        try {
+          const result = await insertRow(env.DB, "plans", {
+            plan_name: planName,
+            price,
+            duration_days: durationDays,
+            max_businesses: maxBusinesses,
+            max_ai_replies: maxAiReplies,
+            is_active: active,
+            status: active ? "active" : "inactive",
+            created_at: now()
+          });
+
+          return json({
+            ok: true,
+            plan_id: result.meta?.last_row_id || null,
+            message: "Plan created successfully."
+          }, 201);
+
+        } catch (error) {
+          if (String(error.message).includes("UNIQUE")) {
+            return json({
+              ok: false,
+              error: "This plan name already exists."
+            }, 409);
+          }
+          throw error;
+        }
+      }
+
+// ============================================
+// SUBSCRIPTIONS - GET
+// ============================================
+
+      if (path === "/api/subscriptions" && method === "GET") {
+        if (!isSuper) {
+          return json({
+            ok: false,
+            error: "Super admin access required."
+          }, 403);
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT
+            s.*,
+            u.name AS user_name,
+            u.email AS user_email,
+            a.name AS agency_name
+          FROM subscriptions s
+          LEFT JOIN users u ON u.id = s.user_id
+          LEFT JOIN agencies a ON a.id = s.agency_id
+          ORDER BY s.created_at DESC
+        `).all();
+
+        return json({
+          ok: true,
+          subscriptions: result.results || []
+        });
+      }
+
+// ============================================
+// SUBSCRIPTIONS - CREATE
+// ============================================
+
+      if (path === "/api/subscriptions" && method === "POST") {
+        if (!isSuper) {
+          return json({
+            ok: false,
+            error: "Super admin access required."
+          }, 403);
+        }
+
+        const input = await body(req);
+
+        const ownerId = Number(input.user_id);
+        const planName = String(input.plan_name || "").trim();
+        const agencyId = String(input.agency_id || "").trim();
+
+        if (
+          !Number.isInteger(ownerId) ||
+          ownerId <= 0 ||
+          !planName ||
+          !agencyId
+        ) {
+          return json({
+            ok: false,
+            error: "user_id, plan_name and agency_id are required."
+          }, 400);
+        }
+
+        const [owner, plan, agency] = await Promise.all([
+          env.DB.prepare(`
+            SELECT id, agency_id
+            FROM users
+            WHERE id = ?
+            LIMIT 1
+          `).bind(ownerId).first(),
+
+          env.DB.prepare(`
+            SELECT plan_name, duration_days, is_active
+            FROM plans
+            WHERE plan_name = ?
+            LIMIT 1
+          `).bind(planName).first(),
+
+          env.DB.prepare(`
+            SELECT id
+            FROM agencies
+            WHERE id = ?
+            LIMIT 1
+          `).bind(agencyId).first()
+        ]);
+
+        if (!owner || owner.agency_id !== agencyId || !agency) {
+          return json({
+            ok: false,
+            error: "User does not belong to this agency."
+          }, 400);
+        }
+
+        if (!plan || Number(plan.is_active) !== 1) {
+          return json({
+            ok: false,
+            error: "Active plan not found."
+          }, 404);
+        }
+
+        const startDate = input.start_date
+          ? new Date(input.start_date)
+          : new Date();
+
+        if (Number.isNaN(startDate.getTime())) {
+          return json({
+            ok: false,
+            error: "Invalid start_date."
+          }, 400);
+        }
+
+        const endDate = input.end_date
+          ? new Date(input.end_date)
+          : new Date(
+              startDate.getTime() +
+              Number(plan.duration_days) * 86400000
+            );
+
+        if (
+          Number.isNaN(endDate.getTime()) ||
+          endDate <= startDate
+        ) {
+          return json({
+            ok: false,
+            error: "Invalid subscription end_date."
+          }, 400);
+        }
+
+        const result = await insertRow(env.DB, "subscriptions", {
+          user_id: ownerId,
+          plan_name: planName,
+          status: "active",
+          start_date: startDate.toISOString(),
+          end_date: endDate.toISOString(),
+          agency_id: agencyId,
+          created_at: now()
+        });
+
+        return json({
+          ok: true,
+          subscription_id: result.meta?.last_row_id || null,
+          message: "Subscription created successfully."
+        }, 201);
+      }
+
+// ============================================
+// AI USAGE - GET
+// ============================================
+
+      if (path === "/api/ai-usage" && method === "GET") {
+        if (!isSuper) {
+          return json({
+            ok: false,
+            error: "Super admin access required."
+          }, 403);
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT
+            ai.*,
+            u.name AS user_name,
+            b.name AS business_name
+          FROM ai_usage ai
+          LEFT JOIN users u ON u.id = ai.user_id
+          LEFT JOIN businesses b ON b.id = ai.business_id
+          ORDER BY ai.created_at DESC
+          LIMIT 500
+        `).all();
+
+        return json({
+          ok: true,
+          usage: result.results || []
+        });
+      }
+
+// ============================================
+// USER SETTINGS - GET
+// ============================================
+
+      if (path === "/api/settings" && method === "GET") {
+        if (isSuper || !Number.isInteger(userId) || userId <= 0) {
+          return json({
+            ok: false,
+            error: "User settings are not available for this account."
+          }, 400);
+        }
+
+        let settings = await env.DB.prepare(`
+          SELECT *
+          FROM user_settings
+          WHERE user_id = ?
+          LIMIT 1
+        `).bind(userId).first();
+
+        if (!settings) {
+          settings = {
+            user_id: userId,
+            language: "English",
+            theme: "light",
+            notification_enabled: 1
+          };
+        }
+
+        return json({
+          ok: true,
+          settings
+        });
+      }
+
+// ============================================
+// USER SETTINGS - UPDATE
+// ============================================
+
+      if (path === "/api/settings" && method === "POST") {
+        if (isSuper || !Number.isInteger(userId) || userId <= 0) {
+          return json({
+            ok: false,
+            error: "User settings are not available for this account."
+          }, 400);
+        }
+
+        const input = await body(req);
+
+        const current = await env.DB.prepare(`
+          SELECT *
+          FROM user_settings
+          WHERE user_id = ?
+          LIMIT 1
+        `).bind(userId).first();
+
+        const language = input.language === undefined
+          ? (current?.language || "English")
+          : String(input.language);
+
+        const theme = input.theme === undefined
+          ? (current?.theme || "light")
+          : String(input.theme);
+
+        const notificationEnabled =
+          input.notification_enabled === undefined
+            ? Number(current?.notification_enabled ?? 1)
+            : (input.notification_enabled ? 1 : 0);
+
+        if (
+          !["English", "Marathi", "Hindi"].includes(language) ||
+          !["light", "dark"].includes(theme)
+        ) {
+          return json({
+            ok: false,
+            error: "Invalid language or theme."
+          }, 400);
+        }
+
+        if (current) {
+          await env.DB.prepare(`
+            UPDATE user_settings
+            SET language = ?,
+                theme = ?,
+                notification_enabled = ?
+            WHERE user_id = ?
+          `).bind(
+            language,
+            theme,
+            notificationEnabled,
+            userId
+          ).run();
+
+        } else {
+          await insertRow(env.DB, "user_settings", {
+            user_id: userId,
+            language,
+            theme,
+            notification_enabled: notificationEnabled,
+            created_at: now()
+          });
+        }
+
+        return json({
+          ok: true,
+          settings: {
+            user_id: userId,
+            language,
+            theme,
+            notification_enabled: notificationEnabled
+          },
+          message: "Settings updated."
+        });
+      }
+
+// ============================================
+// UNKNOWN ROUTE
+// ============================================
+
+      return json({
+        ok: false,
+        error: "API route not found.",
+        path
+      }, 404);
+
+    } catch (error) {
+      console.error("REVORA AI Worker Error:", error);
+
+      return json({
+        ok: false,
+        error: error?.message || "Internal server error."
+      }, 500);
+    }
+  }
+};
