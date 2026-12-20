@@ -262,7 +262,7 @@ async function logActivity(
 
 // ============================================
 // GEMINI AI HELPER
-// ============================================
+// 
 
 async function generateGeminiText(env, prompt) {
   if (!env.GEMINI_API_KEY) {
@@ -270,51 +270,87 @@ async function generateGeminiText(env, prompt) {
   }
 
   const model = "gemini-3.8-flash";
+  const maxAttempts = 3;
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": env.GEMINI_API_KEY
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: prompt }]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 700
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let response;
+    let data = {};
+
+    try {
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY
+          },
+          body: JSON.stringify({
+            contents: [{
+              role: "user",
+              parts: [{ text: prompt }]
+            }],
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens: 700
+            }
+          })
         }
-      })
+      );
+
+      data = await response.json().catch(() => ({}));
+
+    } catch (error) {
+      if (attempt === maxAttempts) {
+        throw new Error("Gemini connection failed. Please try again.");
+      }
+
+      await new Promise(resolve =>
+        setTimeout(resolve, 1000 * Math.pow(2, attempt - 1))
+      );
+
+      continue;
     }
-  );
 
-  const data = await response.json();
+    if (response.ok) {
+      const output = (data.candidates || [])
+        .flatMap(candidate => candidate.content?.parts || [])
+        .map(part => part.text || "")
+        .join("\n")
+        .trim();
 
-  if (!response.ok) {
-    throw new Error(
-      data.error?.message ||
-      `Gemini API error (${response.status})`
-    );
+      if (!output) {
+        throw new Error("Gemini AI did not return any text.");
+      }
+
+      return output;
+    }
+
+    const retryable = [429, 500, 502, 503, 504]
+      .includes(response.status);
+
+    if (!retryable || attempt === maxAttempts) {
+      const error = new Error(
+        data.error?.message ||
+        `Gemini API error (${response.status})`
+      );
+
+      error.status = response.status;
+      throw error;
+    }
+
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    const delay = Number.isFinite(retryAfter) && retryAfter > 0
+      ? Math.min(retryAfter * 1000, 10000)
+      : 1000 * Math.pow(2, attempt - 1) + Math.random() * 500;
+
+    await new Promise(resolve => setTimeout(resolve, delay));
   }
 
-  const output = (data.candidates || [])
-    .flatMap(candidate => candidate.content?.parts || [])
-    .map(part => part.text || "")
-    .join("\n")
-    .trim();
-
-  if (!output) {
-    throw new Error("Gemini AI did not return any text.");
-  }
-
-  return output;
+  throw new Error("Gemini AI is temporarily unavailable. Please try again.");
 }
+
+
 
 // ============================================
 // AI KEYWORD SUGGESTIONS
@@ -2422,12 +2458,4 @@ export default {
         path
       }, 404);
 
-    } catch (error) {
-
-      return json({
-        error: error?.message || "Internal server error."
-      }, 500);
-
-    }
-  }
-};
+    
